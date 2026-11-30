@@ -7,6 +7,7 @@ from tkinter import ttk, messagebox
 from warehouse_data import Warehouse
 from add_product_dialog import AddProductDialog
 from edit_product_dialog import EditProductDialog
+from phone_menu import PhoneMenu
 
 
 class WarehouseApp:
@@ -22,9 +23,29 @@ class WarehouseApp:
         
         self.warehouse = Warehouse()
         self.selected_product_id = None
+        self.phone_menu = PhoneMenu(self)
         
         self._create_widgets()
+        self._create_menu()
         self.refresh_products()
+    
+    def _create_menu(self):
+        """Crea il menu principale."""
+        menubar = tk.Menu(self.root)
+        self.root.config(menu=menubar)
+        
+        # Menu File
+        file_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="File", menu=file_menu)
+        file_menu.add_command(label="Esci", command=self.root.quit)
+        
+        # Menu Connessione Telefono
+        phone_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Connessione Telefono", menu=phone_menu)
+        phone_menu.add_command(label="Genera QR Code Web", command=self.phone_menu.generate_qr_code)
+        phone_menu.add_command(label="Gestisci Dispositivi Connessi", command=self.phone_menu.show_connected_devices)
+        phone_menu.add_separator()
+        phone_menu.add_command(label="Avvia/Arresta Server Web", command=self.phone_menu.toggle_web_server)
     
     def _create_widgets(self):
         """Crea tutti i widget dell'interfaccia."""

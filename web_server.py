@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Server HTTP per la gestione del magazzino via web."""
+
+import http.server
+import json
+import os
+import socketserver
+import threading
+import socket
+from urllib.parse import parse_qs, urlparse
+
+from warehouse_data import Warehouse
+
+
+# Directory del progetto per percorsi assoluti
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+class WebHandler(http.server.BaseHTTPRequestHandler):
+    """Handler per le richieste HTTP."""
+
+    def log_message(self, format, *args):
+        """Log semplificato delle richieste."""
+        print(f"[WebServer] {args[0]}")
+
+    def send_json_response(self, data, status=200):
+        """Invia una risposta JSON."""
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(data).encode('utf-8'))
+
+    def send_file_response(self, filepath, content_type):
+        """Invia un file con il content type specificato."""
+        try:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                content = f.read()
+            self.send_response(200)
+            self.send_header('Content-Type', content_type)
+            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            self.end_headers()
+            self.wfile.write(content.encode('utf-8'))
+        except FileNotFoundError:
+            self.send_response(404)
+            self.end_headers()
+        except Exception as e:
+            print(f"[WebServer] Errore nel caricamento file: {e}")
+            self.send_response(500)
+            self.end_headers()
+
+    def do_GET(self):
+        """Gestisce le richieste GET."""
+        parsed_path = urlparse(self.path)
+        path = parsed_path.path
+
+        if path == '/' or path == '/index.html':
+            filepath = os.path.join(PROJECT_DIR, 'web_page.html')
+            self.send_file_response(filepath, 'text/html; charset=utf-8')
+        
+        elif path == '/web_page.css':
+            filepath = os.path.join(PROJECT_DIR, 'web_page.css')
+            self.send_file_response(filepath, 'text/css; charset=utf-8')
+        
+        elif path == '/web_page.js':
+            filepath = os.path.join(PROJECT_DIR, 'web_page.js')
+            self.send_file_response(filepath, 'application/javascript; charset=utf-8')
+        
+        elif path == '/api/products':
+            warehouse = Warehouse()
+            products = warehouse.list_products()
+            self.send_json_response(products)
+        
+        elif path == '/api/add_product':
+            filepath = os.path.join(PROJECT_DIR, 'web_add_product.html')
+            self.send_file_response(filepath, 'text/html; charset=utf-8')
+        
+        elif path.startswith('/api/products?'):
+            query = parse_qs(parsed_path.query)
+            term = query.get('q', [''])[0]
+            warehouse = Warehouse()
+            products = warehouse.search_products(term)
+            self.send_json_response(products)
+        
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def do_POST(self):
+        """Gestisce le richieste POST."""
+        content_length = int(self.headers.get('Content-Length', 0))
+        
+        if content_length > 0:
+            post_data = self.rfile.read(content_length).decode('utf-8')
+            
+            if self.path == '/api/add_product':
+                # Parsing dei dati dal form
+                params = parse_qs(post_data)
+                name = params.get('name', [''])[0].strip()
+                
+                try:
+                    quantity = int(params.get('quantity', ['0'])[0])
+                    price = float(params.get('price', ['0'])[0])
+                except ValueError:
+                    self.send_json_response({'error': 'Dati non validi'}, 400)
+                    return
+                
+                if not name:
+                    self.send_json_response({'error': 'Il nome è obbligatorio'}, 400)
+                    return
+                
+                warehouse = Warehouse()
+                product_id = warehouse.add_product(name, quantity, price)
+                
+                if product_id > 0:
+                    self.send_json_response({
+                        'success': True,
+                        'message': 'Prodotto aggiunto con successo',
+                        'id': product_id
+                    })
+                else:
+                    self.send_json_response({'error': 'Dati non validi'}, 400)
+            else:
+                self.send_response(404)
+                self.end_headers()
+        else:
+            self.send_response(400)
+            self.end_headers()
+
+
+class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    """Server HTTP multi-thread."""
+    daemon_threads = True
+
+
+class WebServer:
+    """Gestore del server HTTP."""
+
+    def __init__(self, host='0.0.0.0', port=8080):
+        self.host = host
+        self.port = port
+        self.server = None
+        self.thread = None
+        self.is_running = False
+
+    def start(self):
+        """Avvia il server in un thread separato."""
+        # Configura il server con riutilizzo dell'indirizzo per evitare problemi di binding
+        self.server = ThreadedHTTPServer((self.host, self.port), WebHandler)
+        self.server.allow_reuse_address = True
+        self.thread = threading.Thread(target=self._run_server)
+        self.thread.daemon = True
+        self.is_running = True
+        self.thread.start()
+        print(f"[WebServer] Server avviato su http://{self.host}:{self.port}")
+
+    def _run_server(self):
+        """Loop principale del server."""
+        try:
+            self.server.serve_forever()
+        except Exception as e:
+            print(f"[WebServer] Errore nel server: {e}")
+
+    def stop(self):
+        """Ferma il server."""
+        if self.server:
+            self.server.shutdown()
+            self.is_running = False
+            print("[WebServer] Server fermato")
+
+    def get_url(self):
+        """Restituisce l'URL del server."""
+        return f"http://{self.host}:{self.port}"
+
+    def get_local_ip(self):
+        """Tenta di ottenere l'IP locale del computer."""
+        try:
+            # Crea un socket temporaneo per ottenere l'IP
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.settimeout(1)
+            # Connette a un IP esterno (non necessario che risponda)
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            s.close()
+            return ip
+        except Exception:
+            return None
