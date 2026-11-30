@@ -39,12 +39,14 @@ class PhoneMenu:
         if self.web_server and self.web_server.is_running:
             return  # Server già attivo
         
-        local_ip = socket.gethostbyname(socket.gethostname())
+        self.web_server = WebServer(host='0.0.0.0', port=8080, warehouse=self.parent.warehouse)
+        self.web_server.start()
+        
+        # Ottieni l'IP locale corretto dopo aver avviato il server
+        local_ip = self.web_server.get_local_ip()
         if not local_ip or local_ip == '127.0.0.1':
             local_ip = '0.0.0.0'
         
-        self.web_server = WebServer(host=local_ip, port=8080)
-        self.web_server.start()
         self.parent.root.after(0, lambda: self.parent.status_label.config(
             text=f"Server web avviato su http://{local_ip}:8080"
         ))
@@ -273,11 +275,13 @@ class PhoneMenu:
             self.parent.status_label.config(text="Server web arrestato")
             messagebox.showinfo("Server Web", "Server web arrestato")
         else:
-            local_ip = socket.gethostbyname(socket.gethostname())
+            self.web_server = WebServer(host='0.0.0.0', port=8080, warehouse=self.parent.warehouse)
+            self.web_server.start()
+            
+            # Ottieni l'IP locale corretto dopo aver avviato il server
+            local_ip = self.web_server.get_local_ip()
             if not local_ip or local_ip == '127.0.0.1':
                 local_ip = '0.0.0.0'
             
-            self.web_server = WebServer(host=local_ip, port=8080)
-            self.web_server.start()
             self.parent.status_label.config(text=f"Server web avviato su http://{local_ip}:8080")
             messagebox.showinfo("Server Web", f"Server web avviato!\n\nIndirizzo: http://{local_ip}:8080\n\nDa telefono: inserisci l'indirizzo IP del computer nella barra degli indirizzi")

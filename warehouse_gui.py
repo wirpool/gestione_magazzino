@@ -22,12 +22,14 @@ class WarehouseApp:
         style.theme_use('clam')
         
         self.warehouse = Warehouse()
+        self.last_version = self.warehouse.get_version()
         self.selected_product_id = None
         self.phone_menu = PhoneMenu(self)
         
         self._create_widgets()
         self._create_menu()
         self.refresh_products()
+        self._start_version_check()
     
     def _create_menu(self):
         """Crea il menu principale."""
@@ -252,6 +254,16 @@ class WarehouseApp:
                 self.refresh_products()
                 self.status_label.config(text=f"Prodotto {self.selected_product_id} eliminato")
 
+    def _start_version_check(self):
+        """Avvia il controllo periodico della versione per aggiornare l'interfaccia."""
+        def check_and_update():
+            current_version = self.warehouse.get_version()
+            if current_version != self.last_version:
+                self.last_version = current_version
+                self.refresh_products()
+                self.status_label.config(text="Dati aggiornati dal server web")
+            self.root.after(2000, check_and_update)
+        check_and_update()
 
 
 def main():

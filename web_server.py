@@ -9,8 +9,6 @@ import threading
 import socket
 from urllib.parse import parse_qs, urlparse
 
-from warehouse_data import Warehouse
-
 
 # Directory del progetto per percorsi assoluti
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -18,6 +16,9 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 class WebHandler(http.server.BaseHTTPRequestHandler):
     """Handler per le richieste HTTP."""
+
+    # Attributo di classe per condividere l'oggetto Warehouse
+    warehouse = None
 
     def log_message(self, format, *args):
         """Log semplificato delle richieste."""
@@ -66,8 +67,7 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
             self.send_file_response(filepath, 'application/javascript; charset=utf-8')
         
         elif path == '/api/products':
-            warehouse = Warehouse()
-            products = warehouse.list_products()
+            products = self.warehouse.list_products() if self.warehouse else []
             self.send_json_response(products)
         
         elif path == '/api/add_product':
@@ -77,8 +77,7 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
         elif path.startswith('/api/products?'):
             query = parse_qs(parsed_path.query)
             term = query.get('q', [''])[0]
-            warehouse = Warehouse()
-            products = warehouse.search_products(term)
+            products = self.warehouse.search_products(term) if self.warehouse else []
             self.send_json_response(products)
         
         else:
@@ -108,8 +107,13 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
                     self.send_json_response({'error': 'Il nome è obbligatorio'}, 400)
                     return
                 
-                warehouse = Warehouse()
-                product_id = warehouse.add_product(name, quantity, price)
+                warehouse = None
+                if self.warehouse:
+                    product_id = self.warehouse.add_product(name, quantity, price)
+                    warehouse = self.warehouse
+                else:
+                    self.send_json_response({'error': 'Server non configurato'}, 500)
+                    return
                 
                 if product_id > 0:
                     self.send_json_response({
@@ -135,12 +139,13 @@ class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 class WebServer:
     """Gestore del server HTTP."""
 
-    def __init__(self, host='0.0.0.0', port=8080):
+    def __init__(self, host='0.0.0.0', port=8080, warehouse=None):
         self.host = host
         self.port = port
         self.server = None
         self.thread = None
         self.is_running = False
+        WebHandler.warehouse = warehouse
 
     def start(self):
         """Avvia il server in un thread separato."""
@@ -151,7 +156,10 @@ class WebServer:
         self.thread.daemon = True
         self.is_running = True
         self.thread.start()
-        print(f"[WebServer] Server avviato su http://{self.host}:{self.port}")
+        # Mostra l'IP locale effettivo (non 0.0.0.0) per la connessione
+        local_ip = self.get_local_ip()
+        display_ip = local_ip if local_ip and local_ip != '127.0.0.1' else self.host
+        print(f"[WebServer] Server avviato su http://{display_ip}:{self.port}")
 
     def _run_server(self):
         """Loop principale del server."""
@@ -184,3 +192,19 @@ class WebServer:
             return ip
         except Exception:
             return None
+
+
+if __name__ == '__main__':
+    """Avvia il server web direttamente per test."""
+    server = WebServer(host='0.0.0.0', port=8080)
+    server.start()
+    print(f"[WebServer] Server attivo su http://localhost:8080")
+    print(f"[WebServer] IP locale: {server.get_local_ip()}")
+    print("[WebServer] Premi Ctrl+C per fermare")
+    try:
+        while server.is_running:
+            import time
+            time.sleep(1)
+    except KeyboardInterrupt:
+        print("\n[WebServer] Arresto in corso...")
+        server.stop()
