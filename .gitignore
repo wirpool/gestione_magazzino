@@ -1,0 +1,23 @@
+# Build output
+build/
+dist/
+
+# Cache
+.cache/
+__pycache__/
+
+# VS Code
+.vscode/
+
+# File sensibili
+.env
+*.key
+*.pem
+*.crt
+*.ovpn
+
+# File Debian
+*.deb
+
+# Dati del magazzino (opzionale, se non si vogliono backuppare i dati locali)
+warehouse_data.json
