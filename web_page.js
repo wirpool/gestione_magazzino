@@ -31,7 +31,7 @@ async function loadProducts() {
         products = data;
         
         if (!Array.isArray(data) || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#666;">Nessun prodotto nel magazzino. <a href="#" onclick="showSection(\\'add-product\\'); return false;" style="color:#667eea;">Aggiungi il tuo primo prodotto</a></td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#666;">Nessun prodotto nel magazzino. <a href="#" onclick="showSection(\'add-product\'); return false;" style="color:#667eea;">Aggiungi il tuo primo prodotto</a></td></tr>';
             return;
         }
         tbody.innerHTML = data.map(product => '<tr><td>' + product.id + '</td><td>' + escapeHtml(product.name) + '</td><td>' + product.quantity + '</td><td>' + product.price.toFixed(2) + '</td><td>' + product.value.toFixed(2) + '</td><td>' + escapeHtml(product.description || '') + '</td></tr>').join('');

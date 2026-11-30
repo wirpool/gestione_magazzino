@@ -59,7 +59,12 @@ class Warehouse:
     
     def get_product(self, product_id: int) -> Optional[Dict]:
         """Restituisce un prodotto per ID."""
-        return self.products.get(product_id)
+        product = self.products.get(product_id)
+        if product is None:
+            return None
+        result = product.copy()
+        result['id'] = product_id
+        return result
     
     def update_product(self, product_id: int, name: str = None, 
                        quantity: int = None, price: float = None) -> bool:
