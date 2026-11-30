@@ -9,14 +9,15 @@ Programma Python per la gestione di un magazzino: inserimento, ricerca, modifica
 - Per il server web: il server parte automaticamente dal menu "Connessione Telefono"
 
 ## Struttura
-- warehouse_data.py: classe Warehouse per la gestione dei dati (caricamento/salvataggio JSON)
+- warehouse_data.py: classe Warehouse per la gestione dei dati (caricamento/salvataggio JSON, campi personalizzati)
 - warehouse_gui.py: classe WarehouseApp per l'interfaccia grafica principale
 - phone_menu.py: menu di connessione telefono (QR, gestione dispositivi, server web)
 - web_server.py: server HTTP integrato per la pagina web
 - connections_manager.py: gestione delle connessioni dei dispositivi
 - qr_generator.py: generazione di QR code per la connessione
-- add_product_dialog.py: finestra di dialogo per aggiungere prodotti
-- edit_product_dialog.py: finestra di dialogo per modificare prodotti
+- add_product_dialog.py: finestra di dialogo per aggiungere prodotti (con campi personalizzati)
+- edit_product_dialog.py: finestra di dialogo per modificare prodotti (con campi personalizzati)
+- data_choice_dialog.py: finestra di dialogo per selezionare i campi visibili
 - web_page.html: pagina web principale (HTML) con form e tabella
 - web_page.css: foglio di stile CSS per la pagina web
 - web_page.js: script JavaScript per la logica della pagina web
@@ -29,7 +30,9 @@ Programma Python per la gestione di un magazzino: inserimento, ricerca, modifica
 ## Decisioni prese
 - Database locale in JSON (warehouse_data.json) - dati persisti tra le sessioni
 - Interfaccia grafica moderna con Tkinter
-- Campi prodotto: ID (auto-increment), nome, quantità, prezzo, descrizione
+- Campi prodotto personalizzabili tramite menu "Impostazioni > Scelta Dati"
+- Campi sempre visibili: ID, nome, codice, quantità
+- Campi aggiuntivi selezionabili: prezzo, valore, descrizione, marca, modello, peso, volume, categoria, scaffale, primo_scarico
 - Gestione del valore totale del magazzino
 - Server HTTP integrato per accesso web (porta 8080)
 - Generazione QR code con IP locale per connessione semplice da smartphone
@@ -60,6 +63,20 @@ Programma completo e funzionante con interfaccia grafica. Struttura ristrutturat
 - Aggiunto `update_idletasks()` per forzare il rendering della finestra di caricamento
 - Aggiunto `allow_reuse_address = True` al server HTTP per evitare problemi di binding della porta
 - Aggiunte due nuove funzioni: `_start_server_async()` e `_show_loading_window_and_qr()` per gestire l'avvio asincrono
+
+**Modifiche recenti (dicembre 2026):**
+- Rimossi i pulsanti di modifica dalla barra azioni
+- Aggiunta funzionalità di modifica con doppio click sulla riga dell'articolo
+- Quando si clicca due volte su una riga della tabella si apre una finestra di modifica editabile con tutte le informazioni dell'articolo selezionato
+- Aggiunta scheda "About" nel menu principale con informazioni di copyright (© 2026 Wirpool) e licenza (GPL-3.0-or-later)
+
+**Nuove funzionalità (2026):**
+- Menu "Impostazioni" con voce "Scelta Dati" per personalizzare i campi visibili
+- I campi visibili nella tabella principale sono selezionabili: ID, nome, codice, quantità sono sempre visibili, altri campi possono essere aggiunti/rimossi
+- Nella finestra di modifica di ogni prodotto sono visibili tutti i campi impostabili tramite "Scelta Dati"
+- Supporto per campi personalizzati: marca, modello, descrizione, peso, volume, categoria, scaffale, primo_scarico
+- La finestra "Scelta Dati" ora ha un pulsante "Applica" che salva e applica le modifiche alla tabella
+- I campi selezionati vengono salvati automaticamente nel file warehouse_data.json
 
 ## Prossimi passi
 - Test completo delle funzionalità su dispositivo reale

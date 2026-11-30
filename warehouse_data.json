@@ -1,0 +1,28 @@
+{
+  "products": {
+    "1": {
+      "name": "sadf",
+      "quantity": 224,
+      "price": 5634.0,
+      "nome": "asdfg",
+      "quantit\u00e0": 243,
+      "prezzo": 2435.0,
+      "codice": "ert"
+    },
+    "2": {
+      "nome": "sdf",
+      "quantit\u00e0": 34,
+      "prezzo": 6543.0213,
+      "codice": "sdfg"
+    }
+  },
+  "next_id": 3,
+  "visible_fields": [
+    "id",
+    "nome",
+    "codice",
+    "quantit\u00e0",
+    "prezzo",
+    "valore"
+  ]
+}

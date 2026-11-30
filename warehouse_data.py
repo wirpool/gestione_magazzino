@@ -16,6 +16,10 @@ class Warehouse:
         self.next_id = 1
         self._version = 0
         self._lock = threading.Lock()
+        self.visible_fields = ['id', 'nome', 'codice', 'quantità', 'prezzo', 'valore']
+        self.all_fields = ['id', 'nome', 'codice', 'quantità', 'prezzo', 'valore', 
+                          'descrizione', 'marca', 'modello', 'peso', 'volume', 
+                          'categoria', 'scaffale', 'primo_scarico']
         self._load_data()
 
     def _load_data(self):
@@ -27,19 +31,22 @@ class Warehouse:
                         data = json.load(f)
                         self.products = {int(k): v for k, v in data.get('products', {}).items()}
                         self.next_id = data.get('next_id', 1)
+                        self.visible_fields = data.get('visible_fields', self.visible_fields)
                 except (json.JSONDecodeError, IOError) as e:
                     print(f"Errore nel caricamento: {e}")
                     self.products = {}
                     self.next_id = 1
             else:
                 print("Nuovo magazzino creato.")
+                self._save_data()
 
     def _save_data(self):
         """Salva i dati sul file JSON."""
         try:
             data = {
                 'products': self.products,
-                'next_id': self.next_id
+                'next_id': self.next_id,
+                'visible_fields': self.visible_fields
             }
             with open(self.data_file, 'w') as f:
                 json.dump(data, f, indent=2)
@@ -55,18 +62,38 @@ class Warehouse:
         with self._lock:
             return self._version
 
-    def add_product(self, name: str, quantity: int, price: float) -> int:
+    def get_visible_fields(self) -> List[str]:
+        """Restituisce i campi visibili."""
+        with self._lock:
+            return list(self.visible_fields)
+
+    def set_visible_fields(self, fields: List[str]):
+        """Imposta i campi visibili."""
+        with self._lock:
+            if fields:
+                self.visible_fields = list(fields)
+                self._save_data()
+                self._increment_version()
+
+    def get_all_fields(self) -> List[str]:
+        """Restituisce tutti i campi disponibili."""
+        with self._lock:
+            return list(self.all_fields)
+
+    def add_product(self, name: str, quantity: int, price: float, **kwargs) -> int:
         """Aggiunge un prodotto al magazzino e restituisce l'ID."""
         with self._lock:
             if quantity < 0 or price < 0:
                 return -1
 
             product_id = self.next_id
-            self.products[product_id] = {
-                'name': name,
-                'quantity': quantity,
-                'price': price
+            product = {
+                'nome': name,
+                'quantità': quantity,
+                'prezzo': price
             }
+            product.update(kwargs)
+            self.products[product_id] = product
             self.next_id += 1
             self._save_data()
             self._increment_version()
@@ -83,7 +110,7 @@ class Warehouse:
             return result
 
     def update_product(self, product_id: int, name: str = None,
-                       quantity: int = None, price: float = None) -> bool:
+                       quantity: int = None, price: float = None, **kwargs) -> bool:
         """Modifica un prodotto esistente."""
         with self._lock:
             if product_id not in self.products:
@@ -92,15 +119,17 @@ class Warehouse:
             product = self.products[product_id]
 
             if name is not None:
-                product['name'] = name
+                product['nome'] = name
             if quantity is not None:
                 if quantity < 0:
                     return False
-                product['quantity'] = quantity
+                product['quantità'] = quantity
             if price is not None:
                 if price < 0:
                     return False
-                product['price'] = price
+                product['prezzo'] = price
+
+            product.update(kwargs)
 
             self._save_data()
             self._increment_version()
@@ -122,10 +151,10 @@ class Warehouse:
         with self._lock:
             products_list = []
             for pid, product in self.products.items():
-                value = product['quantity'] * product['price']
+                value = product.get('quantità', 0) * product.get('prezzo', 0)
                 product_with_id = product.copy()
                 product_with_id['id'] = pid
-                product_with_id['value'] = value
+                product_with_id['valore'] = value
                 products_list.append(product_with_id)
             return products_list
 
@@ -135,11 +164,11 @@ class Warehouse:
             term = term.lower()
             results = []
             for pid, product in self.products.items():
-                if term in product['name'].lower():
-                    value = product['quantity'] * product['price']
+                if term in product.get('nome', '').lower():
+                    value = product.get('quantità', 0) * product.get('prezzo', 0)
                     product_with_id = product.copy()
                     product_with_id['id'] = pid
-                    product_with_id['value'] = value
+                    product_with_id['valore'] = value
                     results.append(product_with_id)
             return results
 
@@ -148,5 +177,5 @@ class Warehouse:
         with self._lock:
             total = 0.0
             for product in self.products.values():
-                total += product['quantity'] * product['price']
+                total += product.get('quantità', 0) * product.get('prezzo', 0)
             return total

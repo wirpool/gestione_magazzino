@@ -8,6 +8,7 @@ from warehouse_data import Warehouse
 from add_product_dialog import AddProductDialog
 from edit_product_dialog import EditProductDialog
 from phone_menu import PhoneMenu
+from data_choice_dialog import DataChoiceDialog
 
 
 class WarehouseApp:
@@ -26,10 +27,27 @@ class WarehouseApp:
         self.selected_product_id = None
         self.phone_menu = PhoneMenu(self)
         
+        # Campi sempre visibili (minimi)
+        self.base_fields = ['id', 'nome', 'codice', 'quantità']
+        # Campi aggiuntivi (da selezionare dall'utente)
+        self.additional_fields = ['prezzo', 'valore']
+        
         self._create_widgets()
         self._create_menu()
         self.refresh_products()
         self._start_version_check()
+    
+    def show_about(self):
+        """Mostra la finestra About con le informazioni di copyright."""
+        about_text = (
+            "Gestione Magazzino\n\n"
+            "© 2026 Wirpool\n\n"
+            "Programma per la gestione di un magazzino:\n"
+            "inserimento, ricerca, modifica, eliminazione\n"
+            "e visualizzazione dei prodotti.\n\n"
+            "Licenza: GPL-3.0-or-later"
+        )
+        messagebox.showinfo("About - Gestione Magazzino", about_text)
     
     def _create_menu(self):
         """Crea il menu principale."""
@@ -41,6 +59,11 @@ class WarehouseApp:
         menubar.add_cascade(label="File", menu=file_menu)
         file_menu.add_command(label="Esci", command=self.root.quit)
         
+        # Menu Impostazioni
+        settings_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Impostazioni", menu=settings_menu)
+        settings_menu.add_command(label="Scelta Dati", command=self.show_data_choice)
+        
         # Menu Connessione Telefono
         phone_menu = tk.Menu(menubar, tearoff=0)
         menubar.add_cascade(label="Connessione Telefono", menu=phone_menu)
@@ -48,6 +71,25 @@ class WarehouseApp:
         phone_menu.add_command(label="Gestisci Dispositivi Connessi", command=self.phone_menu.show_connected_devices)
         phone_menu.add_separator()
         phone_menu.add_command(label="Avvia/Arresta Server Web", command=self.phone_menu.toggle_web_server)
+        
+        # Menu About (ultimo a destra)
+        about_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="About", menu=about_menu)
+        about_menu.add_command(label="Informazioni", command=self.show_about)
+    
+    def show_data_choice(self):
+        """Apre la finestra per selezionare i campi visibili."""
+        all_fields = self.warehouse.get_all_fields()
+        visible_fields = self.warehouse.get_visible_fields()
+        
+        dialog = DataChoiceDialog(self.root, all_fields, visible_fields)
+        # Quando l'utente clicca "Applica", la finestra salva e chiude
+        # Dopo la chiusura, aggiorna la tabella se ci sono cambiamenti
+        if dialog.result:
+            self.warehouse.set_visible_fields(dialog.result)
+            self.refresh_products()
+
+
     
     def _create_widgets(self):
         """Crea tutti i widget dell'interfaccia."""
@@ -68,17 +110,13 @@ class WarehouseApp:
                             command=self.add_product)
         btn_add.grid(row=0, column=0, padx=5)
         
-        btn_edit = ttk.Button(action_frame, text="Modifica", 
-                             command=self.edit_product)
-        btn_edit.grid(row=0, column=1, padx=5)
-        
         btn_delete = ttk.Button(action_frame, text="Elimina", 
                                 command=self.delete_product)
-        btn_delete.grid(row=0, column=2, padx=5)
+        btn_delete.grid(row=0, column=1, padx=5)
         
         btn_refresh = ttk.Button(action_frame, text="Ricarica", 
                                 command=self.refresh_products)
-        btn_refresh.grid(row=0, column=3, padx=5)
+        btn_refresh.grid(row=0, column=2, padx=5)
         
         search_frame = ttk.Frame(action_frame)
         search_frame.grid(row=0, column=4, padx=20, sticky=tk.E)
@@ -114,29 +152,47 @@ class WarehouseApp:
         scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL)
         scrollbar.grid(row=0, column=1, sticky=(tk.N, tk.S))
         
-        columns = ('ID', 'Nome', 'Quantità', 'Prezzo', 'Valore')
-        self.tree = ttk.Treeview(table_frame, columns=columns, show='headings',
+        # Costruisci le colonne basandosi sui campi selezionati
+        # ID, nome, codice, quantità sono sempre visibili
+        self.current_columns = self.base_fields + self.additional_fields
+        self.tree = ttk.Treeview(table_frame, columns=self.current_columns, show='headings',
                                 yscrollcommand=scrollbar.set)
         self.tree.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
         
         scrollbar.config(command=self.tree.yview)
         
-        self.tree.heading('ID', text='ID')
-        self.tree.heading('Nome', text='Nome')
-        self.tree.heading('Quantità', text='Quantità')
-        self.tree.heading('Prezzo', text='Prezzo (€)')
-        self.tree.heading('Valore', text='Valore (€)')
+        # Imposta intestazioni e larghezze colonne
+        column_labels = {
+            'id': 'ID',
+            'nome': 'Nome',
+            'codice': 'Codice',
+            'quantità': 'Quantità',
+            'prezzo': 'Prezzo (€)',
+            'valore': 'Valore (€)'
+        }
+        column_widths = {
+            'id': 50,
+            'nome': 200,
+            'codice': 100,
+            'quantità': 80,
+            'prezzo': 100,
+            'valore': 100
+        }
         
-        self.tree.column('ID', width=50, anchor=tk.CENTER)
-        self.tree.column('Nome', width=200, anchor=tk.W)
-        self.tree.column('Quantità', width=80, anchor=tk.CENTER)
-        self.tree.column('Prezzo', width=100, anchor=tk.E)
-        self.tree.column('Valore', width=100, anchor=tk.E)
+        for col in self.current_columns:
+            label = column_labels.get(col, col.capitalize())
+            width = column_widths.get(col, 100)
+            self.tree.heading(col, text=label)
+            self.tree.column(col, width=width, anchor=tk.E if col in ['prezzo', 'valore'] else tk.W)
+        
+        # ID è sempre centrale
+        self.tree.column('id', width=50, anchor=tk.CENTER)
         
         self.tree.tag_configure('oddrow', background='#f0f0f0')
         self.tree.tag_configure('evenrow', background='white')
         
         self.tree.bind('<<TreeviewSelect>>', self.on_select)
+        self.tree.bind('<Double-1>', self.on_double_click)
         
         self.status_label = ttk.Label(main_frame, text="Pronto", relief=tk.SUNKEN)
         self.status_label.grid(row=4, column=0, columnspan=4, sticky=(tk.W, tk.E), pady=5)
@@ -146,16 +202,73 @@ class WarehouseApp:
         self.search_var.set('')
         self.tree.delete(*self.tree.get_children())
         
+        # Aggiorna le colonne in base ai campi selezionati
+        new_columns = self.warehouse.get_visible_fields()
+        
+        # Configura le nuove colonne
+        self.current_columns = new_columns
+        
+        # Rimuovi tutte le colonne precedenti
+        self.tree.config(columns=())
+        
+        # Configura le nuove colonne
+        self.tree.config(columns=self.current_columns)
+        
+        # Imposta intestazioni e larghezze per le nuove colonne
+        column_labels = {
+            'id': 'ID',
+            'nome': 'Nome',
+            'codice': 'Codice',
+            'quantità': 'Quantità',
+            'prezzo': 'Prezzo (€)',
+            'valore': 'Valore (€)'
+        }
+        
+        # Imposta le larghezze di default
+        default_widths = {
+            'id': 50,
+            'nome': 200,
+            'codice': 100,
+            'quantità': 80,
+            'prezzo': 100,
+            'valore': 100,
+            'descrizione': 150,
+            'marca': 100,
+            'modello': 100,
+            'peso': 80,
+            'volume': 80,
+            'categoria': 100,
+            'scaffale': 80,
+            'primo_scarico': 100
+        }
+        
+        for col in self.current_columns:
+            label = column_labels.get(col, col.capitalize())
+            width = default_widths.get(col, 100)
+            self.tree.heading(col, text=label)
+            self.tree.column(col, width=width, anchor=tk.E if col in ['prezzo', 'valore'] else tk.W)
+        
+        # Imposta la colonna ID al centro
+        self.tree.column('id', width=50, anchor=tk.CENTER)
+        
+        # Mostra tutte le colonne
+        self.tree['displaycolumns'] = self.current_columns
+        
+        # Aggiorna la tabella
+        self.tree.update()
+        
         products = self.warehouse.list_products()
         
         for i, product in enumerate(products):
             tags = ('evenrow',) if i % 2 == 0 else ('oddrow',)
-            self.tree.insert('', tk.END, 
-                           values=(product['id'], product['name'], 
-                                   product['quantity'], 
-                                   f"{product['price']:.2f}",
-                                   f"{product['value']:.2f}"),
-                           tags=tags)
+            values = tuple(product.get(col, '') for col in self.current_columns)
+            self.tree.insert('', tk.END, values=values, tags=tags)
+        
+        # Aggiorna di nuovo dopo aver inserito i dati
+        self.tree.update()
+
+
+
         
         self.update_stats()
         self.selected_product_id = None
@@ -204,38 +317,62 @@ class WarehouseApp:
             item = self.tree.item(selection[0])
             self.selected_product_id = item['values'][0]
     
+    def on_double_click(self, event):
+        """Apre la finestra di modifica con doppio click sulla riga."""
+        selection = self.tree.selection()
+        if selection:
+            item = self.tree.item(selection[0])
+            product_id = item['values'][0]
+            
+            product = self.warehouse.get_product(product_id)
+            if product:
+                # Ottieni i campi selezionati per la finestra di modifica
+                visible_fields = self.warehouse.get_visible_fields()
+                # Assicurati che il prodotto abbia tutti i campi necessari
+                for field in visible_fields:
+                    if field not in product:
+                        product[field] = ''
+                
+                dialog = EditProductDialog(self.root, product, visible_fields)
+                if dialog.result:
+                    # Estrai i campi aggiornati
+                    data = dialog.result
+                    name = data.get('name', data.get('nome', ''))
+                    quantity = data.get('quantità', 0)
+                    price = data.get('prezzo', 0.0)
+                    
+                    # Estrai gli altri campi
+                    extra_fields = {k: v for k, v in data.items() 
+                                   if k not in ['name', 'nome', 'quantità', 'prezzo', 'valore', 'id']}
+                    
+                    if self.warehouse.update_product(product_id, name, quantity, price, **extra_fields):
+                        self.refresh_products()
+                        self.status_label.config(text=f"Prodotto {product_id} aggiornato")
+                    else:
+                        messagebox.showerror("Errore", "Quantità e prezzo devono essere positivi.")
+    
     def add_product(self):
         """Aggiunge un nuovo prodotto."""
-        dialog = AddProductDialog(self.root)
+        # Ottieni i campi selezionati per il dialogo di aggiunta
+        visible_fields = self.warehouse.get_visible_fields()
+        dialog = AddProductDialog(self.root, visible_fields)
         if dialog.result:
-            name, quantity, price = dialog.result
-            product_id = self.warehouse.add_product(name, quantity, price)
+            data = dialog.result
+            name = data.get('name', data.get('nome', ''))
+            quantity = data.get('quantità', 0)
+            price = data.get('prezzo', 0.0)
+            
+            # Estrai gli altri campi
+            extra_fields = {k: v for k, v in data.items() 
+                           if k not in ['name', 'nome', 'quantità', 'prezzo', 'valore', 'id']}
+            
+            product_id = self.warehouse.add_product(name, quantity, price, **extra_fields)
             if product_id > 0:
                 self.refresh_products()
                 self.status_label.config(text=f"Prodotto aggiunto: {name} (ID: {product_id})")
             else:
                 messagebox.showerror("Errore", "Quantità e prezzo devono essere positivi.")
-    
-    def edit_product(self):
-        """Modifica un prodotto esistente."""
-        if self.selected_product_id is None:
-            messagebox.showwarning("Attenzione", "Selezionare un prodotto dalla lista.")
-            return
-        
-        product = self.warehouse.get_product(self.selected_product_id)
-        if not product:
-            messagebox.showerror("Errore", "Prodotto non trovato.")
-            return
-        
-        dialog = EditProductDialog(self.root, product)
-        if dialog.result:
-            name, quantity, price = dialog.result
-            if self.warehouse.update_product(self.selected_product_id, name, quantity, price):
-                self.refresh_products()
-                self.status_label.config(text=f"Prodotto {self.selected_product_id} aggiornato")
-            else:
-                messagebox.showerror("Errore", "Quantità e prezzo devono essere positivi.")
-    
+
     def delete_product(self):
         """Elimina un prodotto."""
         if self.selected_product_id is None:
