@@ -1,0 +1,29 @@
+# Build/Output
+build/
+dist/
+releases/
+
+# Cache
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+
+# Security sensitive files
+*.key
+*.pem
+*.crt
+*.ovpn
+
+# OS
+.DS_Store
+Thumbs.db
