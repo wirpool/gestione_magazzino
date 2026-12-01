@@ -221,7 +221,7 @@ document.getElementById('search-input').addEventListener('input', async (e) => {
     } catch (error) { console.error('Errore ricerca:', error); }
 });
 
-function escapeHtml(text) { if (!text) return ''; return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+function escapeHtml(text) { if (text === null || text === undefined) return ''; return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
 
 function productRow(product) {
     const allFields = ['id', ...formFields, 'valore'];
@@ -255,7 +255,7 @@ function productRow(product) {
 }
 
 // Carica i campi del form e i prodotti quando la pagina è pronta
-document.addEventListener('DOMContentLoaded', () => {
-    loadFormFields();
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadFormFields();
     loadProducts();
 });
