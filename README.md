@@ -119,14 +119,18 @@ Questo progetto è rilasciato sotto licenza GPL-3.0-or-later.
 
 Sviluppato da Wirpool
 
+
 ## Changelog
 
-### Gennaio 2026
-- Server web avviato direttamente sull'IP locale del computer invece che su `0.0.0.0`
-- Se l'IP locale non può essere determinato (`get_local_ip()` restituisce `None`), il server non viene avviato e viene mostrato un messaggio di errore
-- L'indirizzo IP locale viene calcolato una sola volta e usato sia per l'avvio del server che per il QR code e i messaggi
-
 ### Dicembre 2026
+- Esclusi campi calcolati (`id` e `valore`) dalla finestra di aggiunta/modifica prodotti
+- In "Aggiungi Prodotto": campi `id` e `valore` non vengono più mostrati (calcolati automaticamente)
+- In "Modifica Prodotto": rimosso il campo di sola lettura per `id` e il campo per `valore`
+- Rimossi i pulsanti di modifica dalla barra azioni
+- Aggiunta funzionalità di modifica con doppio click sulla riga dell'articolo
+- Aggiunta scheda "About" nel menu principale con informazioni di copyright (© 2026 Wirpool) e licenza (GPL-3.0-or-later)
+- Menu "Impostazioni" con voce "Scelta Dati" per personalizzare i campi visibili
+- Supporto per campi personalizzati: marca, modello, descrizione, peso, volume, categoria, scaffale, primo_scarico
 - Correzione bug server web: `allow_reuse_address` come attributo di classe
 - Aggiunto `server_close()` in `stop()` per chiudere esplicitamente il socket
 - Testato riavvio server senza errori "Address already in use"

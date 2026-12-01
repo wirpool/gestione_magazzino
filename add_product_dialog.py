@@ -20,7 +20,6 @@ class AddProductDialog:
         self.dialog.grab_set()
         self.dialog.update_idletasks()
         
-        # Calcola dimensione finestra basata sul numero di campi
         num_fields = len(self.fields)
         base_height = 200
         extra_height = num_fields * 40
@@ -38,14 +37,14 @@ class AddProductDialog:
         self.dialog.wait_window(self.dialog)
     
     def _create_widgets(self):
-        """Crea i widget della dialog."""
         main_frame = ttk.Frame(self.dialog, padding="20")
         main_frame.pack(fill=tk.BOTH, expand=True)
         main_frame.columnconfigure(1, weight=1)
         
-        # Crea campi di input per ogni campo selezionato
+        fields_to_show = [f for f in self.fields if f not in ['id', 'valore']]
+        
         row = 0
-        for field in self.fields:
+        for field in fields_to_show:
             field_label = field.capitalize()
             if field == 'nome':
                 field_label = 'Nome'
@@ -65,18 +64,13 @@ class AddProductDialog:
             self.entries[field] = var
             row += 1
         
-        # Pulsanti
         button_frame = ttk.Frame(main_frame)
         button_frame.grid(row=row, column=0, columnspan=2, pady=20)
         
-        ttk.Button(button_frame, text="Aggiungi", 
-                  command=self.on_add).grid(row=0, column=0, padx=10)
-        ttk.Button(button_frame, text="Annulla", 
-                  command=self.dialog.destroy).grid(row=0, column=1, padx=10)
+        ttk.Button(button_frame, text="Aggiungi", command=self.on_add).grid(row=0, column=0, padx=10)
+        ttk.Button(button_frame, text="Annulla", command=self.dialog.destroy).grid(row=0, column=1, padx=10)
     
     def on_add(self):
-        """Conferma l'aggiunta del prodotto."""
-        # Valida quantità e prezzo se presenti
         try:
             if 'quantità' in self.entries:
                 quantity = int(self.entries['quantità'].get())
@@ -93,11 +87,9 @@ class AddProductDialog:
             messagebox.showwarning("Errore", "Quantità e prezzo devono essere numeri validi.")
             return
 
-        # Prepara i dati da restituire
         data = {}
         for field in self.entries:
             value = self.entries[field].get().strip()
-            # Converti quantità e prezzo
             if field == 'quantità':
                 try:
                     data[field] = int(value)
@@ -111,7 +103,6 @@ class AddProductDialog:
             else:
                 data[field] = value
 
-        # Aggiungi nome se presente
         if 'nome' in data:
             data['name'] = data.pop('nome')
         
