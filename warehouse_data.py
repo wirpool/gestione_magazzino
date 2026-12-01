@@ -29,9 +29,32 @@ class Warehouse:
                 try:
                     with open(self.data_file, 'r') as f:
                         data = json.load(f)
-                        self.products = {int(k): v for k, v in data.get('products', {}).items()}
+                        raw_products = data.get('products', {})
+                        # Converti i campi dei prodotti da inglese a italiano
+                        converted_products = {}
+                        for pid, product in raw_products.items():
+                            converted_product = {}
+                            # Mappatura campi inglesi → italiani
+                            field_map = {
+                                'name': 'nome',
+                                'quantity': 'quantità',
+                                'price': 'prezzo',
+                                'description': 'descrizione'
+                            }
+                            # Copia i valori dai campi inglesi a quelli italiani se necessario
+                            for old_key, new_key in field_map.items():
+                                if old_key in product and new_key not in product:
+                                    product[new_key] = product[old_key]
+                            # Copia tutti i campi, escludendo quelli inglesi
+                            for key, value in product.items():
+                                if key not in field_map:
+                                    converted_product[key] = value
+                            converted_products[int(pid)] = converted_product
+                        self.products = converted_products
                         self.next_id = data.get('next_id', 1)
                         self.visible_fields = data.get('visible_fields', self.visible_fields)
+                        # Salva il file con i dati convertiti
+                        self._save_data()
                 except (json.JSONDecodeError, IOError) as e:
                     print(f"Errore nel caricamento: {e}")
                     self.products = {}
