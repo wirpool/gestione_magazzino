@@ -1,11 +1,13 @@
 const BASE_URL = window.location.origin;
+const SECRET_CODE = window.location.searchParams.get('k') || '';
 let products = [];
 let formFields = [];
 
 // Funzione per creare i campi del form
 async function loadFormFields() {
     try {
-        const response = await fetch(`${BASE_URL}/api/fields`);
+        const url = SECRET_CODE ? `${BASE_URL}/api/fields?k=${encodeURIComponent(SECRET_CODE)}` : `${BASE_URL}/api/fields`;
+        const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         formFields = data.fields || [];
@@ -90,7 +92,8 @@ async function loadProducts() {
     }
     
     try {
-        const response = await fetch(`${BASE_URL}/api/products`);
+        const url = SECRET_CODE ? `${BASE_URL}/api/products?k=${encodeURIComponent(SECRET_CODE)}` : `${BASE_URL}/api/products`;
+        const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         products = data;
@@ -117,8 +120,10 @@ document.getElementById('add-product-form').addEventListener('submit', async (e)
     }
     
     try {
+        // Aggiungi il secret code all'URL se presente
+        const url = SECRET_CODE ? `${BASE_URL}/api/add_product?k=${encodeURIComponent(SECRET_CODE)}` : `${BASE_URL}/api/add_product`;
         // Invia i dati come JSON
-        const response = await fetch(`${BASE_URL}/api/add_product`, { 
+        const response = await fetch(url, { 
             method: 'POST', 
             headers: { 'Content-Type': 'application/json' }, 
             body: JSON.stringify(data) 
@@ -140,7 +145,8 @@ document.getElementById('search-input').addEventListener('input', async (e) => {
     const term = e.target.value.trim();
     if (term.length < 2) { loadProducts(); return; }
     try {
-        const response = await fetch(`${BASE_URL}/api/products?q=${encodeURIComponent(term)}`);
+        const url = SECRET_CODE ? `${BASE_URL}/api/products?q=${encodeURIComponent(term)}&k=${encodeURIComponent(SECRET_CODE)}` : `${BASE_URL}/api/products?q=${encodeURIComponent(term)}`;
+        const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         const tbody = document.querySelector('#products-table tbody');

@@ -7,11 +7,17 @@ import os
 import socketserver
 import threading
 import socket
+import secrets
+import re
 from urllib.parse import parse_qs, urlparse
 
 
 # Directory del progetto per percorsi assoluti
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+# Codice segreto generato all'avvio del server
+SERVER_SECRET = secrets.token_urlsafe(16)
 
 
 class WebHandler(http.server.BaseHTTPRequestHandler):
@@ -20,10 +26,54 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
     # Attributi di classe per condividere gli oggetti
     warehouse = None
     connections_manager = None
+    secret = SERVER_SECRET
 
     def log_message(self, format, *args):
         """Log semplificato delle richieste."""
         print(f"[WebServer] {args[0]}")
+
+    def check_ip_allowed(self):
+        """Verifica se l'IP del client è in rete locale. Ritorna True se autorizzato."""
+        client_ip = self.client_address[0]
+        
+        # IP locale (loopback) sempre permesso
+        if client_ip == '127.0.0.1':
+            return True
+        
+        # Pattern per reti locali: 192.168.x.x, 10.x.x.x, 172.16-31.x.x
+        # 192.168.x.x
+        if client_ip.startswith('192.168.'):
+            return True
+        # 10.x.x.x
+        if client_ip.startswith('10.'):
+            return True
+        # 172.16-31.x.x (172.16.0.0 - 172.31.255.255)
+        if client_ip.startswith('172.'):
+            parts = client_ip.split('.')
+            if len(parts) >= 2:
+                try:
+                    second_octet = int(parts[1])
+                    if 16 <= second_octet <= 31:
+                        return True
+                except ValueError:
+                    pass
+        
+        # IP non autorizzato
+        return False
+
+    def check_secret(self):
+        """Verifica se la richiesta ha il codice segreto corretto."""
+        parsed_path = urlparse(self.path)
+        query = parse_qs(parsed_path.query)
+        received_secret = query.get('k', [''])[0]
+        return received_secret == self.secret
+
+    def send_forbidden(self, message="Accesso non autorizzato"):
+        """Invia risposta 403 Forbidden."""
+        self.send_response(403)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps({'error': message}).encode('utf-8'))
 
     def register_device(self):
         """Registra o aggiorna il dispositivo client."""
@@ -76,6 +126,16 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
         parsed_path = urlparse(self.path)
         path = parsed_path.path
 
+        # Controllo IP: rifiuta richieste da IP non locali (tranne per l'index che serve per il QR)
+        if not self.check_ip_allowed():
+            self.send_forbidden("Accesso consentito solo dalla rete locale")
+            return
+
+        # Controllo secret code per le API (ma non per l'index e i file statici)
+        if path.startswith('/api/') and not self.check_secret():
+            self.send_forbidden("Codice segreto mancante o non valido")
+            return
+
         if path == '/' or path == '/index.html':
             filepath = os.path.join(PROJECT_DIR, 'web_page.html')
             self.send_file_response(filepath, 'text/html; charset=utf-8')
@@ -104,10 +164,6 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
                     fields.append(req)
             self.send_json_response({'fields': fields})
         
-        elif path == '/api/add_product':
-            filepath = os.path.join(PROJECT_DIR, 'web_add_product.html')
-            self.send_file_response(filepath, 'text/html; charset=utf-8')
-        
         elif path.startswith('/api/products?'):
             query = parse_qs(parsed_path.query)
             term = query.get('q', [''])[0]
@@ -122,6 +178,16 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
         """Gestisce le richieste POST."""
         self.register_device()
         content_length = int(self.headers.get('Content-Length', 0))
+        
+        # Controllo IP
+        if not self.check_ip_allowed():
+            self.send_forbidden("Accesso consentito solo dalla rete locale")
+            return
+
+        # Controllo secret code per le API
+        if not self.check_secret():
+            self.send_forbidden("Codice segreto mancante o non valido")
+            return
         
         if content_length > 0:
             post_data = self.rfile.read(content_length).decode('utf-8')
@@ -210,6 +276,7 @@ class WebServer:
         local_ip = self.get_local_ip()
         display_ip = local_ip if local_ip and local_ip != '127.0.0.1' else self.host
         print(f"[WebServer] Server avviato su http://{display_ip}:{self.port}")
+        print(f"[WebServer] Codice segreto: {WebHandler.secret}")
 
     def _run_server(self):
         """Loop principale del server."""
@@ -227,8 +294,12 @@ class WebServer:
             print("[WebServer] Server fermato")
 
     def get_url(self):
-        """Restituisce l'URL del server."""
+        """Restituisce l'URL del server senza secret code (per uso interno)."""
         return f"http://{self.host}:{self.port}"
+
+    def get_url_with_secret(self):
+        """Restituisce l'URL completo con il codice segreto per il QR code."""
+        return f"http://{self.host}:{self.port}?k={WebHandler.secret}"
 
     def get_local_ip(self):
         """Tenta di ottenere l'IP locale del computer."""

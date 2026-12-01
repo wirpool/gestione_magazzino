@@ -8,7 +8,7 @@ import threading
 
 from PIL import ImageTk
 
-from web_server import WebServer
+from web_server import WebServer, WebHandler
 from connections_manager import ConnectionsManager
 from qr_generator import generate_connection_qr
 
@@ -108,7 +108,7 @@ class PhoneMenu:
             messagebox.showerror("Errore IP", "Impossibile determinare l'indirizzo IP locale del computer.\n\nDa telefono: inserisci manualmente l'indirizzo IP del computer nella barra degli indirizzi.")
             return
         
-        url = f"http://{local_ip}:8080"
+        url = f"http://{local_ip}:8080?k={WebHandler.secret}"
         
         # Chiudi la finestra di caricamento e mostra il QR
         if hasattr(self, 'loading_window') and self.loading_window.winfo_exists():
@@ -305,5 +305,6 @@ class PhoneMenu:
             self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse, connections_manager=self.connections_manager)
             self.web_server.start()
             
-            self.parent.status_label.config(text=f"Server web avviato su http://{local_ip}:8080")
-            messagebox.showinfo("Server Web", f"Server web avviato!\n\nIndirizzo: http://{local_ip}:8080\n\nDa telefono: inserisci l'indirizzo IP del computer nella barra degli indirizzi")
+            url = f"http://{local_ip}:8080?k={WebHandler.secret}"
+            self.parent.status_label.config(text=f"Server web avviato su {url}")
+            messagebox.showinfo("Server Web", f"Server web avviato!\n\nIndirizzo: {url}\n\nDa telefono: inserisci l'indirizzo IP del computer nella barra degli indirizzi")

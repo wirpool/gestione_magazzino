@@ -50,26 +50,3 @@ def generate_connection_qr(url, filename='connection_qr.png', return_image=False
     except Exception as e:
         print(f"Errore nella generazione del QR code: {e}")
         return None
-
-
-def show_qr_preview(url):
-    """
-    Mostra un'anteprima del QR code (per debugging).
-    
-    Args:
-        url: L'URL da codificare nel QR code
-    
-    Returns:
-        Path del file QR code generato
-    """
-    filepath = generate_connection_qr(url, 'connection_qr_preview.png')
-    
-    if filepath and os.path.exists(filepath):
-        try:
-            from PIL import Image
-            img = Image.open(filepath)
-            img.show(title="QR Code Connessione")
-        except Exception as e:
-            print(f"Errore nell'anteprima: {e}")
-    
-    return filepath

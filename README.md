@@ -87,6 +87,8 @@ gestione_magazzino/
 ├── main.py                 # Punto di ingresso dell'applicazione
 ├── warehouse_data.py       # Gestione dati (caricamento/salvataggio JSON)
 ├── warehouse_gui.py        # Interfaccia grafica principale
+├── product_table.py        # Classe ProductTable per la gestione della tabella
+├── menu_manager.py         # Classe MenuManager per la gestione del menu
 ├── phone_menu.py           # Menu connessione telefono (QR, server web)
 ├── web_server.py           # Server HTTP integrato
 ├── connections_manager.py  # Gestione dispositivi connessi
@@ -97,7 +99,6 @@ gestione_magazzino/
 ├── web_page.html           # Pagina web principale
 ├── web_page.css            # Stili CSS
 ├── web_page.js             # Logica JavaScript
-├── web_add_product.html    # Pagina per aggiunta prodotti
 ├── warehouse_data.json     # Database locale (creato automaticamente, escluso dal repository)
 ├── device_connections.json # Connessioni dispositivi (creato automaticamente, escluso dal repository)
 └── PROGETTO.md             # Documentazione tecnica
