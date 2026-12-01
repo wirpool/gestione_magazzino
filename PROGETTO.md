@@ -1,46 +1,50 @@
 # Magazzino
 
 ## Scopo
-Programma Python per la gestione di un magazzino: inserimento, ricerca, modifica, eliminazione e visualizzazione dei prodotti. Include un server web integrato per accedere ai dati da dispositivi mobili tramite QR code. I dati vengono salvati in un file JSON per la persistenza tra le sessioni.
+Programma Python per la gestione di un magazzino: inserimento, ricerca, modifica, eliminazione e visualizzazione dei prodotti. Include un server web integrato per accedere ai dati da dispositivi mobili tramite QR code o indirizzo IP locale. I dati vengono salvati in file JSON per la persistenza tra le sessioni.
 
 ## Piattaforma e build
 - **Python 3** con Tkinter, eseguibile su Linux/Windows
 - Comando per l'esecuzione: `python3 main.py`
-- Per il server web: il server parte automaticamente dal menu "Connessione Telefono"
+- Per il server web: il server parte automaticamente dal menu "Connessione Telefono" oppure da "Avvia/Arresta Server Web"
 
 ## Struttura
-- warehouse_data.py: classe Warehouse per la gestione dei dati (caricamento/salvataggio JSON, campi personalizzati)
-- warehouse_gui.py: classe WarehouseApp per l'interfaccia grafica principale
+- main.py: punto di ingresso dell'applicazione
+- warehouse_data.py: classe Warehouse per la gestione dei dati (caricamento/salvataggio JSON, campi personalizzati, gestione versione)
+- warehouse_gui.py: classe WarehouseApp per l'interfaccia grafica principale con tabella, statistiche e menu
 - phone_menu.py: menu di connessione telefono (QR, gestione dispositivi, server web)
-- web_server.py: server HTTP integrato per la pagina web
-- connections_manager.py: gestione delle connessioni dei dispositivi
-- qr_generator.py: generazione di QR code per la connessione
+- web_server.py: server HTTP integrato per la pagina web (ThreadedHTTPServer, WebServer)
+- connections_manager.py: gestione delle connessioni dei dispositivi con persistenza JSON
+- qr_generator.py: generazione di QR code per la connessione (modulo qrcode)
 - add_product_dialog.py: finestra di dialogo per aggiungere prodotti (con campi personalizzati)
 - edit_product_dialog.py: finestra di dialogo per modificare prodotti (con campi personalizzati)
-- data_choice_dialog.py: finestra di dialogo per selezionare i campi visibili
+- data_choice_dialog.py: finestra di dialogo per selezionare i campi visibili nella tabella
 - web_page.html: pagina web principale (HTML) con form e tabella
-- web_page.css: foglio di stile CSS per la pagina web
-- web_page.js: script JavaScript per la logica della pagina web
-- web_add_product.html: pagina separata per l'inserimento prodotti
-- main.py: punto di ingresso dell'applicazione
+- web_page.css: foglio di stile CSS per la pagina web (gradienti moderni, responsive)
+- web_page.js: script JavaScript per la logica della pagina web (fetch API)
+- web_add_product.html: pagina separata per l'inserimento prodotti con form completo
 - warehouse_data.json: database locale in JSON per la persistenza dei dati
+- device_connections.json: file JSON per la persistenza delle connessioni dei dispositivi
 - PROGETTO.md: documentazione del progetto
-- images/: directory per immagini (eventuale)
+- README.md: guida rapida all'uso
 
 ## Decisioni prese
-- Database locale in JSON (warehouse_data.json) - dati persisti tra le sessioni
-- Interfaccia grafica moderna con Tkinter
+- Database locale in JSON (warehouse_data.json) - dati persistenti tra le sessioni
+- Interfaccia grafica moderna con Tkinter usando il tema 'clam'
 - Campi prodotto personalizzabili tramite menu "Impostazioni > Scelta Dati"
 - Campi sempre visibili: ID, nome, codice, quantità
 - Campi aggiuntivi selezionabili: prezzo, valore, descrizione, marca, modello, peso, volume, categoria, scaffale, primo_scarico
-- Gestione del valore totale del magazzino
+- Gestione del valore totale del magazzino (quantità × prezzo)
 - Server HTTP integrato per accesso web (porta 8080)
 - Generazione QR code con IP locale per connessione semplice da smartphone
 - QR code mostrato direttamente in una finestra dell'applicazione
-- Gestione dispositivi connessi con persistenza JSON
+- Gestione dispositivi connessi con persistenza JSON (device_connections.json)
 - Repository GitHub privato
-- Divisione per responsabilità: dati, GUI, menu telefono, server, gestione connessioni separati
+- Divisione per responsabilità: dati, GUI, menu telefono, server, gestione connessioni, finestre di dialogo separati
 - Pagina web divisa in HTML, CSS e JS separati per mantenere le 300 righe come limite
+- Server web usa ThreadedHTTPServer per gestire più richieste contemporaneamente
+- allow_reuse_address = True come attributo di classe per evitare problemi di binding al riavvio
+- server_close() chiamato dopo shutdown() per chiudere esplicitamente il socket
 
 ## Stato
 Programma completo e funzionante con interfaccia grafica. Struttura ristrutturata in file separati per migliore leggibilità e manutenibilità. Aggiornato il sistema di connessione telefono:
@@ -61,8 +65,7 @@ Programma completo e funzionante con interfaccia grafica. Struttura ristrutturat
 - La finestra di caricamento viene ora mostrata IMMEDIATAMENTE quando si clicca su "Genera QR Code Web", PRIMA che il server web venga avviato
 - Il server web viene avviato in modo asincrono in un thread separato per evitare blocchi dell'interfaccia
 - Aggiunto `update_idletasks()` per forzare il rendering della finestra di caricamento
-- Aggiunto `allow_reuse_address = True` al server HTTP per evitare problemi di binding della porta
-- Aggiunte due nuove funzioni: `_start_server_async()` e `_show_loading_window_and_qr()` per gestire l'avvio asincrono
+- Aggiunte due nuove funzioni: `_start_server_async()` e `_check_server_and_generate_qr()` per gestire l'avvio asincrono
 
 **Modifiche recenti (dicembre 2026):**
 - Rimossi i pulsanti di modifica dalla barra azioni
@@ -83,6 +86,11 @@ Programma completo e funzionante con interfaccia grafica. Struttura ristrutturat
 - Aggiunto `self.server.server_close()` in `stop()` per chiudere esplicitamente il socket dopo lo shutdown
 - Rimossa l'assegnazione `self.server.allow_reuse_address = True` che veniva fatta dopo la creazione e non aveva effetto
 - Testato avvio/arresto/riavvio del server più volte di seguito senza errori "Address already in use"
+
+**Correzione bug (dicembre 2026) - Interfaccia GUI:**
+- La tabella si aggiorna correttamente quando i campi selezionati cambiano
+- Supporto per il ridimensionamento della tabella con campi personalizzati
+- Gestione delle colonne dinamiche con refresh della struttura della tabella
 
 ## Prossimi passi
 - Test completo delle funzionalità su dispositivo reale

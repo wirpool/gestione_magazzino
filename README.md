@@ -7,17 +7,21 @@ Programma Python per la gestione di un magazzino con interfaccia grafica e acces
 Questo progetto permette di:
 - Inserire, cercare, modificare ed eliminare prodotti dal magazzino
 - Visualizzare l'elenco dei prodotti con quantità e prezzo
+- Personalizzare i campi visibili nella tabella (ID, nome, codice, quantità sono sempre visibili)
 - Accedere ai dati del magazzino da qualsiasi dispositivo tramite browser web
 - Generare un QR code per la connessione semplice da smartphone
 
 ## Caratteristiche
 
-- **Interfaccia grafica moderna** con Tkinter
-- **Server web integrato** sulla porta 8080
+- **Interfaccia grafica moderna** con Tkinter (tema 'clam')
+- **Server web integrato** sulla porta 8080 (ThreadedHTTPServer)
 - **Generazione QR code** con IP locale per connessione semplice
 - **Gestione dispositivi connessi** con persistenza JSON
-- **Database locale** in JSON per la persistenza dei dati
+- **Database locale** in JSON per la persistenza dei dati (warehouse_data.json)
 - **Accesso web** per visualizzare e gestire il magazzino da qualsiasi dispositivo
+- **Campi personalizzabili** selezionabili tramite menu "Impostazioni > Scelta Dati"
+- **Valore totale del magazzino** calcolato automaticamente (quantità × prezzo)
+- **Modifica con doppio click** sulla riga della tabella
 
 ## Requisiti
 
@@ -44,7 +48,9 @@ Questo progetto permette di:
 
 1. Avvia l'applicazione con `python3 main.py`
 2. Usa il menu principale per aggiungere, cercare o modificare prodotti
-3. Clicca su "Connessione Telefono" per accedere alle funzionalità web
+3. Usa il tasto di modifica con doppio click sulla riga della tabella
+4. Clicca su "Connessione Telefono" per accedere alle funzionalità web
+5. Usa "Impostazioni > Scelta Dati" per personalizzare i campi visibili
 
 ### Connessione da smartphone
 
@@ -59,7 +65,7 @@ Il server web è disponibile all'indirizzo: `http://[IP-DEL-COMPUTER]:8080`
 La pagina web permette di:
 - Visualizzare l'elenco dei prodotti
 - Aggiungere nuovi prodotti
-- Modificare o eliminare prodotti esistenti
+- Cercare prodotti per nome
 
 ## Struttura del progetto
 
@@ -74,11 +80,13 @@ gestione_magazzino/
 ├── qr_generator.py         # Generazione QR code
 ├── add_product_dialog.py   # Finestra per aggiungere prodotti
 ├── edit_product_dialog.py  # Finestra per modificare prodotti
+├── data_choice_dialog.py   # Finestra per selezionare campi visibili
 ├── web_page.html           # Pagina web principale
 ├── web_page.css            # Stili CSS
 ├── web_page.js             # Logica JavaScript
 ├── web_add_product.html    # Pagina per aggiunta prodotti
 ├── warehouse_data.json     # Database locale (creato automaticamente)
+├── device_connections.json # Connessioni dispositivi (creato automaticamente)
 └── PROGETTO.md             # Documentazione tecnica
 ```
 
@@ -89,6 +97,9 @@ gestione_magazzino/
 - **QR code con IP locale**: Connessione semplice senza configurazioni complesse
 - **Divisione per responsabilità**: File separati per ogni funzionalità (migliore manutenibilità)
 - **Pagina web separata**: HTML, CSS e JS in file distinti per rispettare il limite di 300 righe
+- **Server ThreadedHTTPServer**: Permette di gestire più richieste contemporaneamente
+- **allow_reuse_address = True**: Attributo di classe per evitare problemi di binding al riavvio
+- **server_close() dopo shutdown()**: Per chiudere esplicitamente il socket
 
 ## Stato del progetto
 
@@ -97,6 +108,8 @@ gestione_magazzino/
 ✅ Generazione QR code con IP locale
 ✅ Accesso web da dispositivi mobili
 ✅ Gestione dispositivi connessi
+✅ Campi personalizzabili
+✅ Modifica con doppio click
 
 ## Licenza
 
@@ -107,6 +120,12 @@ Questo progetto è rilasciato sotto licenza GPL-3.0-or-later.
 Sviluppato da Wirpool
 
 ## Changelog
+
+### Dicembre 2026
+- Correzione bug server web: `allow_reuse_address` come attributo di classe
+- Aggiunto `server_close()` in `stop()` per chiudere esplicitamente il socket
+- Testato riavvio server senza errori "Address already in use"
+- Aggiornata gestione colonne della tabella con campi personalizzati
 
 ### Novembre 2026
 - Implementato server web e generazione QR code con finestra di caricamento immediata
