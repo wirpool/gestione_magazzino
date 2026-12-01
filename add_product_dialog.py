@@ -79,7 +79,7 @@ class AddProductDialog:
                     return
             
             if 'prezzo' in self.entries:
-                price = float(self.entries['prezzo'].get())
+                price = float(self.entries['prezzo'].get().replace(',', '.'))
                 if price < 0:
                     messagebox.showwarning("Errore", "Il prezzo deve essere positivo.")
                     return
@@ -97,7 +97,7 @@ class AddProductDialog:
                     data[field] = 0
             elif field == 'prezzo':
                 try:
-                    data[field] = float(value)
+                    data[field] = float(value.replace(',', '.'))
                 except ValueError:
                     data[field] = 0.0
             else:
