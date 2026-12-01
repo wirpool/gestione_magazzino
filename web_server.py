@@ -70,6 +70,18 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
             products = self.warehouse.list_products() if self.warehouse else []
             self.send_json_response(products)
         
+        elif path == '/api/fields':
+            # Restituisce i campi visibili escludendo id e valore
+            visible_fields = self.warehouse.get_visible_fields() if self.warehouse else []
+            # Escludi id e valore, mantieni gli altri campi
+            fields = [f for f in visible_fields if f not in ['id', 'valore']]
+            # Assicura che i campi obbligatori siano presenti
+            required = ['nome', 'quantità', 'prezzo']
+            for req in required:
+                if req not in fields:
+                    fields.append(req)
+            self.send_json_response({'fields': fields})
+        
         elif path == '/api/add_product':
             filepath = os.path.join(PROJECT_DIR, 'web_add_product.html')
             self.send_file_response(filepath, 'text/html; charset=utf-8')
@@ -92,14 +104,19 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
             post_data = self.rfile.read(content_length).decode('utf-8')
             
             if self.path == '/api/add_product':
-                # Parsing dei dati dal form
-                params = parse_qs(post_data)
-                name = params.get('name', [''])[0].strip()
+                # Parsing dei dati JSON
+                try:
+                    data = json.loads(post_data)
+                except json.JSONDecodeError:
+                    self.send_json_response({'error': 'Dati JSON non validi'}, 400)
+                    return
+                
+                name = data.get('name', '').strip()
                 
                 try:
-                    quantity = int(params.get('quantity', ['0'])[0])
-                    price = float(params.get('price', ['0'])[0])
-                except ValueError:
+                    quantity = int(data.get('quantity', 0))
+                    price = float(data.get('price', 0))
+                except (ValueError, TypeError):
                     self.send_json_response({'error': 'Dati non validi'}, 400)
                     return
                 
@@ -107,9 +124,18 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
                     self.send_json_response({'error': 'Il nome è obbligatorio'}, 400)
                     return
                 
+                # Prepara i dati aggiuntivi da salvare
+                extra_data = {}
+                
+                # Tutti gli altri campi ricevuti vengono salvati come dati aggiuntivi
+                for key, value in data.items():
+                    if key not in ['name', 'quantity', 'price', 'description']:
+                        # Converti i valori in stringa
+                        extra_data[key] = str(value) if value else ''
+                
                 warehouse = None
                 if self.warehouse:
-                    product_id = self.warehouse.add_product(name, quantity, price)
+                    product_id = self.warehouse.add_product(name, quantity, price, **extra_data)
                     warehouse = self.warehouse
                 else:
                     self.send_json_response({'error': 'Server non configurato'}, 500)

@@ -22,6 +22,7 @@ Questo progetto permette di:
 - **Campi personalizzabili** selezionabili tramite menu "Impostazioni > Scelta Dati"
 - **Valore totale del magazzino** calcolato automaticamente (quantità × prezzo)
 - **Modifica con doppio click** sulla riga della tabella
+- **Sincronizzazione form web dinamica**: i campi del form della pagina web sono generati dinamicamente in base ai campi visibili configurati
 
 ## Requisiti
 
@@ -64,8 +65,20 @@ Il server web è disponibile all'indirizzo: `http://[IP-DEL-COMPUTER]:8080`
 
 La pagina web permette di:
 - Visualizzare l'elenco dei prodotti
-- Aggiungere nuovi prodotti
+- Aggiungere nuovi prodotti con form dinamico
 - Cercare prodotti per nome
+
+#### Form web dinamico
+
+La pagina web genera automaticamente i campi del form in base ai campi visibili configurati in "Impostazioni > Scelta Dati":
+
+- I campi `id` e `valore` sono esclusi (calcolati automaticamente)
+- I campi `nome`, `quantità`, `prezzo` sono sempre obbligatori
+- Input `quantità` e `prezzo` sono di tipo `number`
+- Input `descrizione` usa `<textarea>`
+- Gli altri campi usano `text`
+- I dati vengono inviati come JSON (non più come `x-www-form-urlencoded`)
+- I campi aggiuntivi (es. `codice`, `marca`, `modello`) vengono salvati insieme ai dati obbligatori
 
 ## Struttura del progetto
 
@@ -100,6 +113,9 @@ gestione_magazzino/
 - **Server ThreadedHTTPServer**: Permette di gestire più richieste contemporaneamente
 - **allow_reuse_address = True**: Attributo di classe per evitare problemi di binding al riavvio
 - **server_close() dopo shutdown()**: Per chiudere esplicitamente il socket
+- **Form web dinamico**: I campi sono generati in base alla configurazione, escludendo `id` e `valore` e mantenendo obbligatori `nome`, `quantità`, `prezzo`
+- **POST come JSON**: I dati vengono inviati come JSON invece che come `x-www-form-urlencoded`
+- **Campi extra**: Gli altri campi ricevuti vengono salvati come dati aggiuntivi
 
 ## Stato del progetto
 
@@ -110,6 +126,7 @@ gestione_magazzino/
 ✅ Gestione dispositivi connessi
 ✅ Campi personalizzabili
 ✅ Modifica con doppio click
+✅ Form web sincronizzato dinamicamente
 
 ## Licenza
 
@@ -136,6 +153,11 @@ Sviluppato da Wirpool
 - Aggiunto `server_close()` in `stop()` per chiudere esplicitamente il socket
 - Testato riavvio server senza errori "Address already in use"
 - Aggiornata gestione colonne della tabella con campi personalizzati
+- **Sincronizzazione form web**: i campi del form sono generati dinamicamente in base ai campi visibili configurati
+- Aggiunto endpoint `GET /api/fields` che restituisce i campi visibili escludendo `id` e `valore`
+- Modificato `web_page.html` per usare `<div id="dynamic-fields"></div>` al posto dei campi fissi
+- Aggiornato `web_page.js` con `loadFormFields()` e invio JSON al POST
+- Aggiornato `web_server.py` per ricevere JSON e salvare campi aggiuntivi
 
 ### Novembre 2026
 - Implementato server web e generazione QR code con finestra di caricamento immediata

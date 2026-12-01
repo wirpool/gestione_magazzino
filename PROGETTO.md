@@ -45,6 +45,11 @@ Programma Python per la gestione di un magazzino: inserimento, ricerca, modifica
 - Server web usa ThreadedHTTPServer per gestire più richieste contemporaneamente
 - allow_reuse_address = True come attributo di classe per evitare problemi di binding al riavvio
 - server_close() chiamato dopo shutdown() per chiudere esplicitamente il socket
+- **Form web sincronizzato**: i campi del form sono generati dinamicamente in base ai campi visibili configurati
+- Aggiunto endpoint `GET /api/fields` che restituisce i campi visibili escludendo `id` e `valore`
+- Modificato `web_page.html` per usare `<div id="dynamic-fields"></div>` al posto dei campi fissi
+- Aggiornato `web_page.js` con `loadFormFields()` e invio JSON al POST
+- Aggiornato `web_server.py` per ricevere JSON e salvare campi aggiuntivi
 
 ## Stato
 Programma completo e funzionante con interfaccia grafica. Struttura ristrutturata in file separati per migliore leggibilità e manutenibilità. Aggiornato il sistema di connessione telefono:
@@ -108,6 +113,19 @@ Programma completo e funzionante con interfaccia grafica. Struttura ristrutturat
 - I campi `prezzo` e `valore` nella tabella sono ora formattati con due decimali (es. 6543.02 invece di 6543.0213)
 - La formattazione viene applicata sia in `refresh_products()` che in `on_search()`
 - Gli altri campi (id, nome, codice, quantità, ecc.) rimangono invariati
+
+**Form web sincronizzato con campi configurati (dicembre 2026):**
+- Aggiunto endpoint `GET /api/fields` in `web_server.py` che restituisce i campi visibili escludendo `id` e `valore`, mantenendo `nome`, `quantità`, `prezzo` come obbligatori
+- Modificato `web_page.html` per rimuovere i campi fissi e lasciare `<div id="dynamic-fields"></div>`
+- Aggiornato `web_page.js`:
+  - Aggiunta funzione `loadFormFields()` per caricare e generare dinamicamente i campi in base alle risposte da `/api/fields`
+  - Modificato l'evento `DOMContentLoaded` per caricare sia i campi che i prodotti
+  - Aggiornato il gestore `submit` del form per inviare tutti i campi come JSON
+- Aggiornato `web_server.py`:
+  - Modificato il handler `POST /api/add_product` per ricevere JSON e salvare tutti i campi ricevuti (oltre a `nome`, `quantità`, `prezzo`, gli altri sono trattati come `**extra_data`)
+- Input `quantità` e `prezzo` sono di tipo `number`; `descrizione` usa `<textarea>`; gli altri sono `text`
+- Il POST invia i dati come JSON, non più come `x-www-form-urlencoded`
+- I campi aggiuntivi (es. `codice`) vengono salvati insieme ai dati obbligatori
 
 ## Prossimi passi
 - Test completo delle funzionalità su dispositivo reale
