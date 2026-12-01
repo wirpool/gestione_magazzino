@@ -134,6 +134,7 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
 class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     """Server HTTP multi-thread."""
     daemon_threads = True
+    allow_reuse_address = True
 
 
 class WebServer:
@@ -151,7 +152,6 @@ class WebServer:
         """Avvia il server in un thread separato."""
         # Configura il server con riutilizzo dell'indirizzo per evitare problemi di binding
         self.server = ThreadedHTTPServer((self.host, self.port), WebHandler)
-        self.server.allow_reuse_address = True
         self.thread = threading.Thread(target=self._run_server)
         self.thread.daemon = True
         self.is_running = True
@@ -172,6 +172,7 @@ class WebServer:
         """Ferma il server."""
         if self.server:
             self.server.shutdown()
+            self.server.server_close()
             self.is_running = False
             print("[WebServer] Server fermato")
 
