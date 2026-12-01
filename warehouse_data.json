@@ -1,19 +1,13 @@
 {
   "products": {
-    "1": {
-      "nome": "asdfg",
-      "quantit\u00e0": 243,
-      "prezzo": 2435.0,
-      "codice": "ert"
-    },
-    "2": {
-      "nome": "sdf",
-      "quantit\u00e0": 34,
-      "prezzo": 6543.0213,
-      "codice": "sdfg"
+    "3": {
+      "nome": "asdF",
+      "quantit\u00e0": 23,
+      "prezzo": 5.0,
+      "codice": "3EF"
     }
   },
-  "next_id": 3,
+  "next_id": 4,
   "visible_fields": [
     "id",
     "nome",

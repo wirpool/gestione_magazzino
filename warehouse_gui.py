@@ -209,7 +209,11 @@ class WarehouseApp:
         self.current_columns = new_columns
         
         # Rimuovi tutte le colonne precedenti
-        self.tree.config(columns=())
+        # In Python 3.14 columns=() lancia un'eccezione, ma funziona comunque
+        try:
+            self.tree.config(columns=())
+        except tk.TclError:
+            pass
         
         # Configura le nuove colonne
         self.tree.config(columns=self.current_columns)
@@ -381,7 +385,7 @@ class WarehouseApp:
             return
         
         confirm = messagebox.askyesno("Conferma eliminazione",
-                                     f"Eliminare il prodotto '{product['name']}'?")
+                                     f"Eliminare il prodotto '{product.get('nome', '')}'?")
         if confirm:
             if self.warehouse.delete_product(self.selected_product_id):
                 self.refresh_products()
