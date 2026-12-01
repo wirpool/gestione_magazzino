@@ -78,6 +78,12 @@ Programma completo e funzionante con interfaccia grafica. Struttura ristrutturat
 - La finestra "Scelta Dati" ora ha un pulsante "Applica" che salva e applica le modifiche alla tabella
 - I campi selezionati vengono salvati automaticamente nel file warehouse_data.json
 
+**Correzione bug (dicembre 2026):**
+- `allow_reuse_address = True` spostato come attributo di classe in `ThreadedHTTPServer` (ora funziona correttamente al riavvio del server)
+- Aggiunto `self.server.server_close()` in `stop()` per chiudere esplicitamente il socket dopo lo shutdown
+- Rimossa l'assegnazione `self.server.allow_reuse_address = True` che veniva fatta dopo la creazione e non aveva effetto
+- Testato avvio/arresto/riavvio del server più volte di seguito senza errori "Address already in use"
+
 ## Prossimi passi
 - Test completo delle funzionalità su dispositivo reale
 - Eventuali ottimizzazioni UX/UI
