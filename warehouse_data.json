@@ -5,9 +5,15 @@
       "quantit\u00e0": 23,
       "prezzo": 5.0,
       "codice": "3EF"
+    },
+    "4": {
+      "nome": "Prova",
+      "quantit\u00e0": 10,
+      "prezzo": 2.5,
+      "descrizione": "Descrizione di esempio"
     }
   },
-  "next_id": 4,
+  "next_id": 7,
   "visible_fields": [
     "id",
     "nome",

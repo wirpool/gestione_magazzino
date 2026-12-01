@@ -34,7 +34,7 @@ async function loadProducts() {
             tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#666;">Nessun prodotto nel magazzino. <a href="#" onclick="showSection(\'add-product\'); return false;" style="color:#667eea;">Aggiungi il tuo primo prodotto</a></td></tr>';
             return;
         }
-        tbody.innerHTML = data.map(product => '<tr><td>' + product.id + '</td><td>' + escapeHtml(product.name) + '</td><td>' + product.quantity + '</td><td>' + product.price.toFixed(2) + '</td><td>' + product.value.toFixed(2) + '</td><td>' + escapeHtml(product.description || '') + '</td></tr>').join('');
+        tbody.innerHTML = data.map(productRow).join('');
     } catch (error) {
         console.error('Errore caricamento prodotti:', error);
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#dc3545;">Errore nel caricamento dei prodotti.<br>Assicurati che il server web sia attivo.<br><small style="color:#999;">' + error.message + '</small></td></tr>';
@@ -64,11 +64,15 @@ document.getElementById('search-input').addEventListener('input', async (e) => {
         const tbody = document.querySelector('#products-table tbody');
         if (!tbody) return;
         if (!Array.isArray(data) || data.length === 0) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#666;">Nessun prodotto trovato</td></tr>';
-        else tbody.innerHTML = data.map(product => '<tr><td>' + product.id + '</td><td>' + escapeHtml(product.name) + '</td><td>' + product.quantity + '</td><td>' + product.price.toFixed(2) + '</td><td>' + product.value.toFixed(2) + '</td><td>' + escapeHtml(product.description || '') + '</td></tr>').join('');
+        else tbody.innerHTML = data.map(productRow).join('');
     } catch (error) { console.error('Errore ricerca:', error); }
 });
 
 function escapeHtml(text) { if (!text) return ''; return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+
+function productRow(product) {
+    return '<tr><td>' + (product.id || '') + '</td><td>' + escapeHtml(product.nome || '') + '</td><td>' + (product['quantità'] || 0) + '</td><td>' + Number(product.prezzo || 0).toFixed(2) + '</td><td>' + Number(product.valore || 0).toFixed(2) + '</td><td>' + escapeHtml(product.descrizione || '') + '</td></tr>';
+}
 
 // Carica i prodotti quando la pagina è pronta
 document.addEventListener('DOMContentLoaded', loadProducts);
