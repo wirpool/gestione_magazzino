@@ -265,8 +265,14 @@ class WarehouseApp:
         
         for i, product in enumerate(products):
             tags = ('evenrow',) if i % 2 == 0 else ('oddrow',)
-            values = tuple(product.get(col, '') for col in self.current_columns)
-            self.tree.insert('', tk.END, values=values, tags=tags)
+            # Formatta prezzo e valore con due decimali, gli altri campi rimangono invariati
+            values = []
+            for col in self.current_columns:
+                val = product.get(col, '')
+                if col in ['prezzo', 'valore'] and isinstance(val, (int, float)):
+                    val = f"{val:.2f}"
+                values.append(val)
+            self.tree.insert('', tk.END, values=tuple(values), tags=tags)
         
         # Aggiorna di nuovo dopo aver inserito i dati
         self.tree.update()
@@ -291,8 +297,14 @@ class WarehouseApp:
         
         for i, product in enumerate(products):
             tags = ('evenrow',) if i % 2 == 0 else ('oddrow',)
-            values = tuple(product.get(col, '') for col in self.current_columns)
-            self.tree.insert('', tk.END, values=values, tags=tags)
+            # Formatta prezzo e valore con due decimali, gli altri campi rimangono invariati
+            values = []
+            for col in self.current_columns:
+                val = product.get(col, '')
+                if col in ['prezzo', 'valore'] and isinstance(val, (int, float)):
+                    val = f"{val:.2f}"
+                values.append(val)
+            self.tree.insert('', tk.END, values=tuple(values), tags=tags)
         
         self.update_stats()
         self.selected_product_id = None

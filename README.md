@@ -123,6 +123,7 @@ Sviluppato da Wirpool
 ## Changelog
 
 ### Dicembre 2026
+- Formattazione prezzo e valore con due decimali nella tabella (es. 6543.02 invece di 6543.0213)
 - Esclusi campi calcolati (`id` e `valore`) dalla finestra di aggiunta/modifica prodotti
 - In "Aggiungi Prodotto": campi `id` e `valore` non vengono più mostrati (calcolati automaticamente)
 - In "Modifica Prodotto": rimosso il campo di sola lettura per `id` e il campo per `valore`

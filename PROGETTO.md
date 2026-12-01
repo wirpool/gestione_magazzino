@@ -104,6 +104,11 @@ Programma completo e funzionante con interfaccia grafica. Struttura ristrutturat
 - In "Aggiungi Prodotto": campi `id` e `valore` non vengono più mostrati (calcolati automaticamente)
 - In "Modifica Prodotto": rimosso il campo di sola lettura per `id` e il campo per `valore`
 
+**Formattazione valori (dicembre 2026):**
+- I campi `prezzo` e `valore` nella tabella sono ora formattati con due decimali (es. 6543.02 invece di 6543.0213)
+- La formattazione viene applicata sia in `refresh_products()` che in `on_search()`
+- Gli altri campi (id, nome, codice, quantità, ecc.) rimangono invariati
+
 ## Prossimi passi
 - Test completo delle funzionalità su dispositivo reale
 - Eventuali ottimizzazioni UX/UI
