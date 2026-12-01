@@ -85,8 +85,8 @@ gestione_magazzino/
 ├── web_page.css            # Stili CSS
 ├── web_page.js             # Logica JavaScript
 ├── web_add_product.html    # Pagina per aggiunta prodotti
-├── warehouse_data.json     # Database locale (creato automaticamente)
-├── device_connections.json # Connessioni dispositivi (creato automaticamente)
+├── warehouse_data.json     # Database locale (creato automaticamente, escluso dal repository)
+├── device_connections.json # Connessioni dispositivi (creato automaticamente, escluso dal repository)
 └── PROGETTO.md             # Documentazione tecnica
 ```
 

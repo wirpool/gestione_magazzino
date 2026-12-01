@@ -23,8 +23,8 @@ Programma Python per la gestione di un magazzino: inserimento, ricerca, modifica
 - web_page.css: foglio di stile CSS per la pagina web (gradienti moderni, responsive)
 - web_page.js: script JavaScript per la logica della pagina web (fetch API)
 - web_add_product.html: pagina separata per l'inserimento prodotti con form completo
-- warehouse_data.json: database locale in JSON per la persistenza dei dati
-- device_connections.json: file JSON per la persistenza delle connessioni dei dispositivi
+- warehouse_data.json: database locale in JSON per la persistenza dei dati (escluso dal repository)
+- device_connections.json: file JSON per la persistenza delle connessioni dei dispositivi (escluso dal repository)
 - PROGETTO.md: documentazione del progetto
 - README.md: guida rapida all'uso
 
