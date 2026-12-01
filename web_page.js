@@ -1,5 +1,5 @@
 const BASE_URL = window.location.origin;
-const SECRET_CODE = window.location.searchParams.get('k') || '';
+const SECRET_CODE = new URLSearchParams(window.location.search).get('k') || '';
 let products = [];
 let formFields = [];
 

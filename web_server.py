@@ -6,94 +6,26 @@ import json
 import os
 import socketserver
 import threading
-import socket
-import secrets
-import re
 from urllib.parse import parse_qs, urlparse
+
+from security import SecurityMixin, get_server_secret, get_local_ip
 
 
 # Directory del progetto per percorsi assoluti
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-# Codice segreto generato all'avvio del server
-SERVER_SECRET = secrets.token_urlsafe(16)
-
-
-class WebHandler(http.server.BaseHTTPRequestHandler):
+class WebHandler(SecurityMixin, http.server.BaseHTTPRequestHandler):
     """Handler per le richieste HTTP."""
 
     # Attributi di classe per condividere gli oggetti
     warehouse = None
     connections_manager = None
-    secret = SERVER_SECRET
+    secret = get_server_secret()
 
     def log_message(self, format, *args):
         """Log semplificato delle richieste."""
         print(f"[WebServer] {args[0]}")
-
-    def check_ip_allowed(self):
-        """Verifica se l'IP del client è in rete locale. Ritorna True se autorizzato."""
-        client_ip = self.client_address[0]
-        
-        # IP locale (loopback) sempre permesso
-        if client_ip == '127.0.0.1':
-            return True
-        
-        # Pattern per reti locali: 192.168.x.x, 10.x.x.x, 172.16-31.x.x
-        # 192.168.x.x
-        if client_ip.startswith('192.168.'):
-            return True
-        # 10.x.x.x
-        if client_ip.startswith('10.'):
-            return True
-        # 172.16-31.x.x (172.16.0.0 - 172.31.255.255)
-        if client_ip.startswith('172.'):
-            parts = client_ip.split('.')
-            if len(parts) >= 2:
-                try:
-                    second_octet = int(parts[1])
-                    if 16 <= second_octet <= 31:
-                        return True
-                except ValueError:
-                    pass
-        
-        # IP non autorizzato
-        return False
-
-    def check_secret(self):
-        """Verifica se la richiesta ha il codice segreto corretto."""
-        parsed_path = urlparse(self.path)
-        query = parse_qs(parsed_path.query)
-        received_secret = query.get('k', [''])[0]
-        return received_secret == self.secret
-
-    def send_forbidden(self, message="Accesso non autorizzato"):
-        """Invia risposta 403 Forbidden."""
-        self.send_response(403)
-        self.send_header('Content-Type', 'application/json')
-        self.end_headers()
-        self.wfile.write(json.dumps({'error': message}).encode('utf-8'))
-
-    def register_device(self):
-        """Registra o aggiorna il dispositivo client."""
-        if self.connections_manager:
-            client_ip = self.client_address[0]
-            # Cerca se l'IP è già registrato
-            existing_connection = None
-            for conn in self.connections_manager.get_connections():
-                if conn.get('ip_address') == client_ip:
-                    existing_connection = conn
-                    break
-            
-            if existing_connection:
-                # Aggiorna l'ultima attività
-                self.connections_manager.update_activity(existing_connection['id'])
-                print(f"[WebServer] Dispositivo aggiornato: {client_ip}")
-            else:
-                # Aggiungi nuova connessione (uso 'web' come device_type per il browser)
-                self.connections_manager.add_connection('Web Browser', 'web', client_ip)
-                print(f"[WebServer] Nuovo dispositivo registrato: {client_ip}")
 
     def send_json_response(self, data, status=200):
         """Invia una risposta JSON."""
@@ -122,7 +54,6 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         """Gestisce le richieste GET."""
-        self.register_device()
         parsed_path = urlparse(self.path)
         path = parsed_path.path
 
@@ -135,6 +66,10 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
         if path.startswith('/api/') and not self.check_secret():
             self.send_forbidden("Codice segreto mancante o non valido")
             return
+
+        # Register device only for API requests
+        if path.startswith('/api/'):
+            self.register_device()
 
         if path == '/' or path == '/index.html':
             filepath = os.path.join(PROJECT_DIR, 'web_page.html')
@@ -149,7 +84,12 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
             self.send_file_response(filepath, 'application/javascript; charset=utf-8')
         
         elif path == '/api/products':
-            products = self.warehouse.list_products() if self.warehouse else []
+            query = parse_qs(parsed_path.query)
+            term = query.get('q', [''])[0]
+            if term:
+                products = self.warehouse.search_products(term) if self.warehouse else []
+            else:
+                products = self.warehouse.list_products() if self.warehouse else []
             self.send_json_response(products)
         
         elif path == '/api/fields':
@@ -164,11 +104,7 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
                     fields.append(req)
             self.send_json_response({'fields': fields})
         
-        elif path.startswith('/api/products?'):
-            query = parse_qs(parsed_path.query)
-            term = query.get('q', [''])[0]
-            products = self.warehouse.search_products(term) if self.warehouse else []
-            self.send_json_response(products)
+
         
         else:
             self.send_response(404)
@@ -176,7 +112,6 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         """Gestisce le richieste POST."""
-        self.register_device()
         content_length = int(self.headers.get('Content-Length', 0))
         
         # Controllo IP
@@ -189,10 +124,13 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
             self.send_forbidden("Codice segreto mancante o non valido")
             return
         
+        # Register device
+        self.register_device()
+        
         if content_length > 0:
             post_data = self.rfile.read(content_length).decode('utf-8')
             
-            if self.path == '/api/add_product':
+            if urlparse(self.path).path == '/api/add_product':
                 # Parsing dei dati JSON
                 try:
                     data = json.loads(post_data)
@@ -200,11 +138,11 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
                     self.send_json_response({'error': 'Dati JSON non validi'}, 400)
                     return
                 
-                name = data.get('name', '').strip()
+                name = data.get('nome', '').strip()
                 
                 try:
-                    quantity = int(data.get('quantity', 0))
-                    price = float(data.get('price', 0))
+                    quantity = int(data.get('quantità', 0))
+                    price = float(data.get('prezzo', 0))
                 except (ValueError, TypeError):
                     self.send_json_response({'error': 'Dati non validi'}, 400)
                     return
@@ -218,7 +156,7 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
                 
                 # Tutti gli altri campi ricevuti vengono salvati come dati aggiuntivi
                 for key, value in data.items():
-                    if key not in ['name', 'quantity', 'price', 'description']:
+                    if key not in ['nome', 'quantità', 'prezzo']:
                         # Converti i valori in stringa
                         extra_data[key] = str(value) if value else ''
                 
@@ -303,17 +241,7 @@ class WebServer:
 
     def get_local_ip(self):
         """Tenta di ottenere l'IP locale del computer."""
-        try:
-            # Crea un socket temporaneo per ottenere l'IP
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.settimeout(1)
-            # Connette a un IP esterno (non necessario che risponda)
-            s.connect(("8.8.8.8", 80))
-            ip = s.getsockname()[0]
-            s.close()
-            return ip
-        except Exception:
-            return None
+        return get_local_ip()
 
 
 if __name__ == '__main__':
