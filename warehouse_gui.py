@@ -338,8 +338,9 @@ class WarehouseApp:
                     # Estrai i campi aggiornati
                     data = dialog.result
                     name = data.get('name', data.get('nome', ''))
-                    quantity = data.get('quantità', 0)
-                    price = data.get('prezzo', 0.0)
+                    # Passa None se il campo non è presente in dialog.result
+                    quantity = data.get('quantità') if 'quantità' in data else None
+                    price = data.get('prezzo') if 'prezzo' in data else None
                     
                     # Estrai gli altri campi
                     extra_fields = {k: v for k, v in data.items() 
@@ -359,8 +360,9 @@ class WarehouseApp:
         if dialog.result:
             data = dialog.result
             name = data.get('name', data.get('nome', ''))
-            quantity = data.get('quantità', 0)
-            price = data.get('prezzo', 0.0)
+            # Usa 0 come valore iniziale solo se il campo non è visibile
+            quantity = data.get('quantità', 0) if 'quantità' in visible_fields else 0
+            price = data.get('prezzo', 0.0) if 'prezzo' in visible_fields else 0.0
             
             # Estrai gli altri campi
             extra_fields = {k: v for k, v in data.items() 
