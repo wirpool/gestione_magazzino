@@ -39,6 +39,7 @@ class PhoneMenu:
 
     def generate_qr_code(self):
         """Genera un QR code per la connessione web e lo mostra in una finestra."""
+        self._qr_attempts = 0  # Azzeramento contatore tentativi
         # Mostra subito la finestra di caricamento (PRIMA di qualsiasi altra operazione)
         self._show_loading_window_immediate()
         
@@ -65,12 +66,19 @@ class PhoneMenu:
             ))
             return
         
-        self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse, connections_manager=self.connections_manager)
-        self.web_server.start()
-        
-        self.parent.root.after(0, lambda: self.parent.status_label.config(
-            text=f"Server web avviato su http://{local_ip}:8080"
-        ))
+        try:
+            self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse, connections_manager=self.connections_manager)
+            self.web_server.start()
+            
+            self.parent.root.after(0, lambda: self.parent.status_label.config(
+                text=f"Server web avviato su http://{local_ip}:8080"
+            ))
+        except OSError:
+            self.web_server = None
+            self.parent.root.after(0, lambda: messagebox.showerror(
+                "Errore Server",
+                "Impossibile avviare il server: la porta 8080 è già in uso. Chiudi le altre copie del programma e riprova."
+            ))
     
     def _show_loading_window_immediate(self):
         """Mostra immediatamente una finestra di caricamento (senza URL, senza thread QR)."""
@@ -97,7 +105,14 @@ class PhoneMenu:
     def _check_server_and_generate_qr(self):
         """Verifica se il server è pronto e procede con la generazione QR."""
         if not self.web_server or not self.web_server.is_running:
-            # Se il server non è pronto, aspetta un po' e riprova
+            # Se il server non è pronto, controlla il limite di tentativi
+            self._qr_attempts += 1
+            if self._qr_attempts >= 100:
+                # Tempo scaduto: chiudi la finestra e smetti di riprovare
+                if hasattr(self, 'loading_window') and self.loading_window.winfo_exists():
+                    self.loading_window.destroy()
+                messagebox.showerror("Errore Server", "Il server non è partito entro 5 secondi. Riprova.")
+                return
             self.parent.root.after(50, self._check_server_and_generate_qr)
             return
         
@@ -225,9 +240,14 @@ class PhoneMenu:
                 messagebox.showerror("Errore IP", "Impossibile determinare l'indirizzo IP locale del computer.\n\nVerifica la connessione di rete.")
                 return
             
-            self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse, connections_manager=self.connections_manager)
-            self.web_server.start()
-            
-            url = f"http://{local_ip}:8080?k={WebHandler.secret}"
-            self.parent.status_label.config(text=f"Server web avviato su {url}")
-            messagebox.showinfo("Server Web", f"Server web avviato!\n\nIndirizzo: {url}\n\nDa telefono: inserisci l'indirizzo IP del computer nella barra degli indirizzi")
+            try:
+                self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse, connections_manager=self.connections_manager)
+                self.web_server.start()
+                
+                url = f"http://{local_ip}:8080?k={WebHandler.secret}"
+                self.parent.status_label.config(text=f"Server web avviato su {url}")
+                messagebox.showinfo("Server Web", f"Server web avviato!\n\nIndirizzo: {url}\n\nDa telefono: inserisci l'indirizzo IP del computer nella barra degli indirizzi")
+            except OSError:
+                self.web_server = None
+                messagebox.showerror("Errore Server", "Impossibile avviare il server: la porta 8080 è già in uso. Chiudi le altre copie del programma e riprova.")
+                return
