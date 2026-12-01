@@ -121,6 +121,11 @@ Sviluppato da Wirpool
 
 ## Changelog
 
+### Gennaio 2026
+- Server web avviato direttamente sull'IP locale del computer invece che su `0.0.0.0`
+- Se l'IP locale non può essere determinato (`get_local_ip()` restituisce `None`), il server non viene avviato e viene mostrato un messaggio di errore
+- L'indirizzo IP locale viene calcolato una sola volta e usato sia per l'avvio del server che per il QR code e i messaggi
+
 ### Dicembre 2026
 - Correzione bug server web: `allow_reuse_address` come attributo di classe
 - Aggiunto `server_close()` in `stop()` per chiudere esplicitamente il socket

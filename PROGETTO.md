@@ -92,6 +92,13 @@ Programma completo e funzionante con interfaccia grafica. Struttura ristrutturat
 - Supporto per il ridimensionamento della tabella con campi personalizzati
 - Gestione delle colonne dinamiche con refresh della struttura della tabella
 
+**Modifiche recenti (gennaio 2026):**
+- La funzione `get_local_ip()` viene ora chiamata PRIMA di avviare il server web in entrambi i casi (`generate_qr_code` e `toggle_web_server`)
+- Il server web è avviato direttamente sull'IP locale del computer (es. 192.168.1.80) invece che su `0.0.0.0`
+- Se `get_local_ip()` restituisce `None`, il server non viene avviato e viene mostrato un messaggio di errore all'utente
+- L'indirizzo IP locale viene calcolato una sola volta e usato sia per l'avvio del server che per il QR code e i messaggi
+- Il messaggio di errore chiede all'utente di verificare la connessione di rete se l'IP non può essere determinato
+
 ## Prossimi passi
 - Test completo delle funzionalità su dispositivo reale
 - Eventuali ottimizzazioni UX/UI

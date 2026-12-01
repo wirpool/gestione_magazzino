@@ -13,6 +13,21 @@ from connections_manager import ConnectionsManager
 from qr_generator import generate_connection_qr
 
 
+def get_local_ip():
+    """Tenta di ottenere l'IP locale del computer."""
+    try:
+        # Crea un socket temporaneo per ottenere l'IP
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(1)
+        # Connette a un IP esterno (non necessario che risponda)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return None
+
+
 class PhoneMenu:
     """Menu per la connessione da telefono."""
 
@@ -38,14 +53,19 @@ class PhoneMenu:
         """Avvia il server web in modo asincrono."""
         if self.web_server and self.web_server.is_running:
             return  # Server già attivo
+
+        # Calcola l'IP locale prima di avviare il server
+        local_ip = get_local_ip()
         
-        self.web_server = WebServer(host='0.0.0.0', port=8080, warehouse=self.parent.warehouse)
+        if local_ip is None:
+            self.parent.root.after(0, lambda: messagebox.showerror(
+                "Errore IP",
+                "Impossibile determinare l'indirizzo IP locale del computer.\\n\\nVerifica la connessione di rete."
+            ))
+            return
+        
+        self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse)
         self.web_server.start()
-        
-        # Ottieni l'IP locale corretto dopo aver avviato il server
-        local_ip = self.web_server.get_local_ip()
-        if not local_ip or local_ip == '127.0.0.1':
-            local_ip = '0.0.0.0'
         
         self.parent.root.after(0, lambda: self.parent.status_label.config(
             text=f"Server web avviato su http://{local_ip}:8080"
@@ -80,9 +100,9 @@ class PhoneMenu:
             self.parent.root.after(50, self._check_server_and_generate_qr)
             return
         
-        local_ip = self.web_server.get_local_ip()
+        local_ip = get_local_ip()
         
-        if not local_ip or local_ip == '127.0.0.1':
+        if local_ip is None:
             if hasattr(self, 'loading_window') and self.loading_window.winfo_exists():
                 self.loading_window.destroy()
             messagebox.showerror("Errore IP", "Impossibile determinare l'indirizzo IP locale del computer.\n\nDa telefono: inserisci manualmente l'indirizzo IP del computer nella barra degli indirizzi.")
@@ -275,13 +295,15 @@ class PhoneMenu:
             self.parent.status_label.config(text="Server web arrestato")
             messagebox.showinfo("Server Web", "Server web arrestato")
         else:
-            self.web_server = WebServer(host='0.0.0.0', port=8080, warehouse=self.parent.warehouse)
-            self.web_server.start()
+            # Calcola l'IP locale prima di avviare il server
+            local_ip = get_local_ip()
             
-            # Ottieni l'IP locale corretto dopo aver avviato il server
-            local_ip = self.web_server.get_local_ip()
-            if not local_ip or local_ip == '127.0.0.1':
-                local_ip = '0.0.0.0'
+            if local_ip is None:
+                messagebox.showerror("Errore IP", "Impossibile determinare l'indirizzo IP locale del computer.\n\nVerifica la connessione di rete.")
+                return
+            
+            self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse)
+            self.web_server.start()
             
             self.parent.status_label.config(text=f"Server web avviato su http://{local_ip}:8080")
             messagebox.showinfo("Server Web", f"Server web avviato!\n\nIndirizzo: http://{local_ip}:8080\n\nDa telefono: inserisci l'indirizzo IP del computer nella barra degli indirizzi")
