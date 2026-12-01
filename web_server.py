@@ -17,12 +17,33 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 class WebHandler(http.server.BaseHTTPRequestHandler):
     """Handler per le richieste HTTP."""
 
-    # Attributo di classe per condividere l'oggetto Warehouse
+    # Attributi di classe per condividere gli oggetti
     warehouse = None
+    connections_manager = None
 
     def log_message(self, format, *args):
         """Log semplificato delle richieste."""
         print(f"[WebServer] {args[0]}")
+
+    def register_device(self):
+        """Registra o aggiorna il dispositivo client."""
+        if self.connections_manager:
+            client_ip = self.client_address[0]
+            # Cerca se l'IP è già registrato
+            existing_connection = None
+            for conn in self.connections_manager.get_connections():
+                if conn.get('ip_address') == client_ip:
+                    existing_connection = conn
+                    break
+            
+            if existing_connection:
+                # Aggiorna l'ultima attività
+                self.connections_manager.update_activity(existing_connection['id'])
+                print(f"[WebServer] Dispositivo aggiornato: {client_ip}")
+            else:
+                # Aggiungi nuova connessione (uso 'web' come device_type per il browser)
+                self.connections_manager.add_connection('Web Browser', 'web', client_ip)
+                print(f"[WebServer] Nuovo dispositivo registrato: {client_ip}")
 
     def send_json_response(self, data, status=200):
         """Invia una risposta JSON."""
@@ -51,6 +72,7 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         """Gestisce le richieste GET."""
+        self.register_device()
         parsed_path = urlparse(self.path)
         path = parsed_path.path
 
@@ -98,6 +120,7 @@ class WebHandler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         """Gestisce le richieste POST."""
+        self.register_device()
         content_length = int(self.headers.get('Content-Length', 0))
         
         if content_length > 0:
@@ -166,13 +189,14 @@ class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 class WebServer:
     """Gestore del server HTTP."""
 
-    def __init__(self, host='0.0.0.0', port=8080, warehouse=None):
+    def __init__(self, host='0.0.0.0', port=8080, warehouse=None, connections_manager=None):
         self.host = host
         self.port = port
         self.server = None
         self.thread = None
         self.is_running = False
         WebHandler.warehouse = warehouse
+        WebHandler.connections_manager = connections_manager
 
     def start(self):
         """Avvia il server in un thread separato."""

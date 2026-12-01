@@ -64,7 +64,7 @@ class PhoneMenu:
             ))
             return
         
-        self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse)
+        self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse, connections_manager=self.connections_manager)
         self.web_server.start()
         
         self.parent.root.after(0, lambda: self.parent.status_label.config(
@@ -302,7 +302,7 @@ class PhoneMenu:
                 messagebox.showerror("Errore IP", "Impossibile determinare l'indirizzo IP locale del computer.\n\nVerifica la connessione di rete.")
                 return
             
-            self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse)
+            self.web_server = WebServer(host=local_ip, port=8080, warehouse=self.parent.warehouse, connections_manager=self.connections_manager)
             self.web_server.start()
             
             self.parent.status_label.config(text=f"Server web avviato su http://{local_ip}:8080")
