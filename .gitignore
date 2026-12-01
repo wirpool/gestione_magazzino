@@ -29,4 +29,5 @@ __pycache__/
 Thumbs.db
 
 # Data files
-*.json
+warehouse_data.json
+device_connections.json
