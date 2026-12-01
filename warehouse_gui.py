@@ -287,12 +287,8 @@ class WarehouseApp:
         
         for i, product in enumerate(products):
             tags = ('evenrow',) if i % 2 == 0 else ('oddrow',)
-            self.tree.insert('', tk.END,
-                           values=(product['id'], product['name'],
-                                   product['quantity'],
-                                   f"{product['price']:.2f}",
-                                   f"{product['value']:.2f}"),
-                           tags=tags)
+            values = tuple(product.get(col, '') for col in self.current_columns)
+            self.tree.insert('', tk.END, values=values, tags=tags)
         
         self.update_stats()
         self.selected_product_id = None
