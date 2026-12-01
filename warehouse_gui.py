@@ -411,7 +411,23 @@ class WarehouseApp:
             current_version = self.warehouse.get_version()
             if current_version != self.last_version:
                 self.last_version = current_version
-                self.refresh_products()
+                # Salva la ricerca e la selezione corrente
+                search_term = self.search_var.get().strip()
+                selected_id = self.selected_product_id
+                # Se c'è un termine di ricerca, riesegui la ricerca; altrimenti ricarica tutti
+                if search_term:
+                    self.on_search(None)
+                else:
+                    self.refresh_products()
+                # Se il prodotto selezionato esiste ancora, riselezionalo
+                if selected_id is not None:
+                    for item in self.tree.get_children():
+                        item_values = self.tree.item(item, 'values')
+                        if item_values and len(item_values) > 0 and item_values[0] == selected_id:
+                            self.tree.selection_set(item)
+                            self.tree.focus(item)
+                            self.selected_product_id = selected_id
+                            break
                 self.status_label.config(text="Dati aggiornati dal server web")
             self.root.after(2000, check_and_update)
         check_and_update()
